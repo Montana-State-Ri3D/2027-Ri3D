@@ -1,5 +1,7 @@
 package frc.lib.teamBSR;
 
+import org.littletonrobotics.junction.Logger;
+
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
@@ -39,6 +41,7 @@ public class GenericMotorSim {
   }
 
   public void update(double dtSeconds) {
+    Logger.recordOutput("Motor" + this.toString(), control.toString());
     motor.update(dtSeconds);
     double error;
     double deltaError;

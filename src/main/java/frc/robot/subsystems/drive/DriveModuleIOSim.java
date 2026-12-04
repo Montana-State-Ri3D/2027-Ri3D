@@ -1,77 +1,87 @@
 package frc.robot.subsystems.drive;
 
+import static edu.wpi.first.units.Units.Amps;
+import static edu.wpi.first.units.Units.Meters;
 import static edu.wpi.first.units.Units.MetersPerSecond;
+import static edu.wpi.first.units.Units.Radians;
+import static edu.wpi.first.units.Units.RadiansPerSecond;
 
+import org.littletonrobotics.junction.Logger;
+
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.units.Units;
-import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.units.measure.LinearVelocity;
+import edu.wpi.first.units.measure.Angle;
+import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Voltage;
+import edu.wpi.first.wpilibj.Timer;
 import frc.lib.teamBSR.GenericMotorSim;
 import frc.robot.Constants;
 import frc.robot.Constants.DriveConstants;
-import org.littletonrobotics.junction.Logger;
 
 public class DriveModuleIOSim implements DriveModuleIO {
-
-  private final DriveModuleIOInputsAutoLogged inputs = new DriveModuleIOInputsAutoLogged();
-
-  private final GenericMotorSim motor =
-      new GenericMotorSim(DCMotor.getNEO(1), DriveConstants.GEAR_RATIO, DriveConstants.MOI);
+  private final GenericMotorSim driveMotor =
+      new GenericMotorSim(DCMotor.getNEO(1), DriveConstants.DRIVE_GEAR_RATIO, DriveConstants.MOI);
+  private final GenericMotorSim turnMotor =
+      new GenericMotorSim(DCMotor.getNEO(1), DriveConstants.TURN_GEAR_RATIO, DriveConstants.MOI);
   private final int id;
-
-  private LinearVelocity desiredVel = MetersPerSecond.of(0);
 
   public DriveModuleIOSim(int id) {
     this.id = id;
   }
 
   @Override
-  public void updateInputs() {
-    motor.update(Constants.defaultPeriod);
-    inputs.voltage = motor.getVoltage();
-    inputs.relativePosMeters = getRelativePosition().in(Units.Meter);
-    inputs.relativePosRotations =
-        motor.getPosition().in(Units.Rotation) * DriveConstants.GEAR_RATIO;
-    inputs.velMetersPerSecond = getVelocity().in(Units.MetersPerSecond);
+  public void updateInputs(DriveModuleIOInputsAutoLogged inputs) {
+    driveMotor.update(Constants.defaultPeriod);
+    turnMotor.update(Constants.defaultPeriod);
 
-    inputs.desiredVelMetersPerSecond = desiredVel.in(Units.MetersPerSecond);
-    inputs.current = motor.getCurrent().in(Units.Amps);
+    inputs.driveAppliedVolts = driveMotor.getVoltage();
+    inputs.drivePositionRad = driveMotor.getPosition().in(Radians);
+    inputs.driveVelocityRadPerSec= driveMotor.getVelocity().in(RadiansPerSecond);
+    inputs.driveCurrentAmps = driveMotor.getCurrent().in(Amps);
 
-    Logger.processInputs(DriveConstants.ROOT_TABLE + "/Modules/Module" + id, inputs);
+    inputs.turnAppliedVolts = turnMotor.getVoltage();
+    inputs.turnPosition = Rotation2d.fromRadians(turnMotor.getPosition().in(Radians));
+    inputs.turnVelocityRadPerSec= turnMotor.getVelocity().in(RadiansPerSecond);
+    inputs.turnCurrentAmps = turnMotor.getCurrent().in(Amps);
+
+    inputs.turnAbsolutePosition = Rotation2d.fromRadians(turnMotor.getPosition().in(Radians));
+    inputs.odometryTimestamps = new double[] {Timer.getFPGATimestamp()};
+    inputs.odometryDrivePositionsRad = new double[] {driveMotor.getPosition().in(Radians)};
+    inputs.odometryTurnPositions = new Rotation2d[] {Rotation2d.fromRadians(turnMotor.getPosition().in(Radians))};
   }
 
   @Override
-  public void setVoltage(Voltage volts) {
-    motor.setVoltage(volts);
+  public void setDriveVoltage(Voltage volts) {
+    Logger.recordOutput(Integer.toString(id) + "isDrivingVoltage", Timer.getFPGATimestamp());
+    driveMotor.setVoltage(volts);
   }
 
   @Override
-  public void setVelocity(LinearVelocity vel) {
-    desiredVel = vel;
-    motor.setVelocity(
-        Units.RadiansPerSecond.of(vel.div(DriveConstants.WHEEL_RAD).magnitude())
-            .div(DriveConstants.GEAR_RATIO));
+  public void setDriveVelocity(AngularVelocity vel) {
+    Logger.recordOutput(Integer.toString(id) + "isDrivingVelocity", Timer.getFPGATimestamp());
+    driveMotor.setVelocity(vel);
   }
 
   @Override
-  public Distance getRelativePosition() {
-    return Units.Meter.of(
-        motor.getPosition().in(Units.Radians)
-            * DriveConstants.WHEEL_RAD.in(Units.Meter)
-            * DriveConstants.GEAR_RATIO);
+  public void setTurnVoltage(Voltage volts) {
+    Logger.recordOutput(Integer.toString(id) + "isTurningVoltage", Timer.getFPGATimestamp());
+    turnMotor.setVoltage(volts);
   }
 
   @Override
-  public LinearVelocity getVelocity() {
-    return Units.MetersPerSecond.of(
-        motor.getVelocity().in(Units.RadiansPerSecond)
-            * DriveConstants.WHEEL_RAD.in(Units.Meter)
-            * DriveConstants.GEAR_RATIO);
+  public void setTurnPosition(Rotation2d angle) {
+    Logger.recordOutput(Integer.toString(id) + "isTurningPosition", Timer.getFPGATimestamp());
+    turnMotor.setPosition(Angle.ofBaseUnits(angle.getRadians(), Radians));;
   }
 
   @Override
-  public void updateMotorConfig(double kV, double kP) {
-    motor.setConfig(kP, 0, 0, kV, 0);
+  public void updateDriveMotorConfig(double kV, double kP) {
+    driveMotor.setConfig(kP, 0, 0, kV, 0);
+  }
+
+  @Override
+  public void updateTurnMotorConfig(double kV, double kP) {
+    turnMotor.setConfig(kP, 0, 0, kV, 0);
   }
 }

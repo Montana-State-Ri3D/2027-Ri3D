@@ -15,6 +15,7 @@ import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Twist2d;
 import edu.wpi.first.math.interpolation.TimeInterpolatableBuffer;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.numbers.N1;
@@ -33,17 +34,17 @@ import edu.wpi.first.math.numbers.N3;
  */
 public class RobotOdometry {
   public record OdometryObservation(
-      SwerveModulePosition[] wheelPositions, Rotation2d gyroAngle, double timestamp) {}
+      SwerveModulePosition[] wheelPositions, Optional<Rotation2d> gyroAngle, double timestamp) {}
  
   public record VisionObservation(Pose2d visionPose, double timestamp, Matrix<N3, N1> stdDevs) {}
  
   private static final double HISTORY_SECONDS = 2.0;
  
-  private final SwerveDriveKinematics kinematics;
+  private final SwerveDriveKinematics kinematics = Constants.DriveConstants.KINEMATICS;
   /** Variance added per second of odometry (x, y, theta). */
-  private final Matrix<N3, N1> processVariancePerSecond;
+  private final Matrix<N3, N1> processVariancePerSecond = new Matrix<>(VecBuilder.fill(0.003, 0.003, 0.003));;
   /** Variance the estimate starts with / resets to in setPose. */
-  private final Matrix<N3, N1> initialVariance;
+  private final Matrix<N3, N1> initialVariance = new Matrix<>(VecBuilder.fill(0.5, 0.5, 0.1));;
  
   private final OdometryHistory history = new OdometryHistory(HISTORY_SECONDS);
  
@@ -69,19 +70,9 @@ public class RobotOdometry {
    *     sqrt(second) for (x meters, y meters, theta radians)
    * @param initialStdDevs starting uncertainty for (x, y, theta)
    */
-  public RobotOdometry(
-      SwerveDriveKinematics kinematics,
-      Matrix<N3, N1> odometryStdDevsPerSqrtSec,
-      Matrix<N3, N1> initialStdDevs) {
-    this.kinematics = kinematics;
-    this.processVariancePerSecond = square(odometryStdDevsPerSqrtSec);
-    this.initialVariance = square(initialStdDevs);
-    this.variance = initialVariance.copy();
+  public RobotOdometry() {
+    variance = initialVariance.copy();
   }
- 
-  // ---------------------------------------------------------------------------------------------
-  // Odometry
-  // ---------------------------------------------------------------------------------------------
  
   public void addOdometryObservation(OdometryObservation observation) {
     Twist2d twist = toTwist(observation);
@@ -106,9 +97,9 @@ public class RobotOdometry {
     Twist2d twist = kinematics.toTwist2d(lastWheelPositions, observation.wheelPositions());
     lastWheelPositions = observation.wheelPositions();
  
-    if (observation.gyroAngle() != null) {
-      double gyroDelta = observation.gyroAngle().minus(lastGyroAngle).getRadians();
-      lastGyroAngle = observation.gyroAngle();
+    if (observation.gyroAngle().isPresent()) {
+      double gyroDelta = observation.gyroAngle().get().minus(lastGyroAngle).getRadians();
+      lastGyroAngle = observation.gyroAngle().get();
       twist = new Twist2d(twist.dx, twist.dy, gyroDelta);
     }
     return twist;
@@ -168,6 +159,7 @@ public class RobotOdometry {
   // Accessors
   // ---------------------------------------------------------------------------------------------
  
+  @AutoLogOutput(key = "RobotState/EstimatedPose")
   public Pose2d getEstimatedPose2d() {
     return estimatedPose;
   }
@@ -197,6 +189,10 @@ public class RobotOdometry {
         new Translation2d(robotVelocity.dx, robotVelocity.dy).rotateBy(estimatedPose.getRotation());
     return new Twist2d(
         linearFieldVelocity.getX(), linearFieldVelocity.getY(), robotVelocity.dtheta);
+  }
+
+  public ChassisSpeeds chassisSpeeds() {
+    return new ChassisSpeeds(robotVelocity.dx, robotVelocity.dy, robotVelocity.dtheta);
   }
  
   // Helpers

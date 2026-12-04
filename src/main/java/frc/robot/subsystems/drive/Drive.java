@@ -36,7 +36,6 @@ public class Drive extends SubsystemBase {
   private DriveState state = DriveState.Controller;
 
   private final DriveModules modules;
-  private final DriveIOInputsAutoLogged inputs = new DriveIOInputsAutoLogged();
 
   private final RobotOdometry odometry;
 
@@ -49,19 +48,6 @@ public class Drive extends SubsystemBase {
       rotateToAngleLoggerGroup.buildDecimal("TargetRotation");
 
   private static final TunableNumberGroup group = new TunableNumberGroup(DriveConstants.ROOT_TABLE);
-
-  private static LoggedTunableNumber tunableV = group.build("kV");
-  private static LoggedTunableNumber tunableP = group.build("kP");
-
-  static { // TODO: tune PID
-    if (Constants.currentMode == Mode.REAL) {
-      tunableV.initDefault(0.009);
-      tunableP.initDefault(0);
-    } else {
-      tunableV.initDefault(0.082);
-      tunableP.initDefault(0);
-    }
-  }
 
   private final TunableNumberGroup linear = group.subgroup("Linear");
   private final LoggedTunableNumber linearKP = linear.build("P", 0.1);
@@ -92,25 +78,20 @@ public class Drive extends SubsystemBase {
   private boolean atTargetPose;
   private boolean atTargetAngle;
 
-  public Drive(GyroIO gyroIO,
-      DriveModuleIO flModuleIO,
-      DriveModuleIO frModuleIO,
-      DriveModuleIO blModuleIO,
-      DriveModuleIO brModuleIO,
+  public Drive(
+      DriveModules modules,
       RobotOdometry odometry,
       CommandXboxController controller) {
-    this.modules = new DriveModules(gyroIO, flModuleIO, frModuleIO, blModuleIO, brModuleIO, odometry);
+    this.modules = modules;
     this.odometry = odometry;
     this.controller = controller;
-    driveToPose = new DriveToPose(this, () -> targetPose);
+    driveToPose = new DriveToPose(this, () -> targetPose, odometry);
     rotateToAngleController.enableContinuousInput(-Math.PI, Math.PI);
     rotateToAngleController.setTolerance(Math.toRadians(rotToAngTolerance.get()));
   }
 
   @Override
   public void periodic() {
-    modules.perodic();
-    Logger.processInputs(DriveConstants.ROOT_TABLE, inputs);
     Logger.recordOutput(DriveConstants.ROOT_TABLE + "/TargetPose", targetPose);
     Logger.recordOutput(DriveConstants.ROOT_TABLE + "/TargetAngleDegrees", targetAngle.getDegrees());
 

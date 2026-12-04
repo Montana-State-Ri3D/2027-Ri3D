@@ -14,12 +14,15 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.math.kinematics.Odometry;
 import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.math.trajectory.TrapezoidProfile.State;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
 import frc.robot.Constants;
+import frc.robot.Robot;
+import frc.robot.RobotOdometry;
 import frc.robot.Constants.DriveConstants;
 import frc.robot.subsystems.drive.Drive;
 import java.util.function.DoubleSupplier;
@@ -113,21 +116,23 @@ public class DriveToPose {
   private double thetaErrorAbs = 0.0;
   private boolean running = false;
   private Supplier<Pose2d> robot;
+  private RobotOdometry odometry;
 
   private Supplier<Translation2d> linearFF = () -> Translation2d.kZero;
   private DoubleSupplier omegaFF = () -> 0.0;
 
-  public DriveToPose(Drive drive, Supplier<Pose2d> target) {
+  public DriveToPose(Drive drive, Supplier<Pose2d> target, RobotOdometry odometry) {
     this.drive = drive;
     this.target = target;
-    this.robot = drive::getPose;
+    this.robot = () -> odometry.getEstimatedPose2d();
+    this.odometry = odometry;
 
     // Enable continuous input for theta controller
     thetaController.enableContinuousInput(-Math.PI, Math.PI);
   }
 
-  public DriveToPose(Drive drive, Supplier<Pose2d> target, Supplier<Pose2d> robot) {
-    this(drive, target);
+  public DriveToPose(Drive drive, Supplier<Pose2d> target, Supplier<Pose2d> robot, RobotOdometry odometry) {
+    this(drive, target, odometry);
     this.robot = robot;
   }
 
@@ -136,8 +141,10 @@ public class DriveToPose {
       Supplier<Pose2d> target,
       Supplier<Pose2d> robot,
       Supplier<Translation2d> linearFF,
-      DoubleSupplier omegaFF) {
-    this(drive, target, robot);
+      DoubleSupplier omegaFF,
+      RobotOdometry odometry
+      ) {
+    this(drive, target, robot, odometry);
     this.linearFF = linearFF;
     this.omegaFF = omegaFF;
   }
@@ -249,7 +256,7 @@ public class DriveToPose {
             omegaFF.getAsDouble()
                 * DriveConstants.MAX_ANGULAR_SPEED.in(edu.wpi.first.units.Units.RadiansPerSecond),
             thetaS);
-    ChassisSpeeds fieldVelocity = drive.fieldVelocity();
+    ChassisSpeeds fieldVelocity = odometry.chassisSpeeds();
     Translation2d linearFieldVelocity =
         new Translation2d(fieldVelocity.vxMetersPerSecond, fieldVelocity.vyMetersPerSecond);
     // Reset profiles if enough input or far enough away from setpoint
@@ -300,7 +307,7 @@ public class DriveToPose {
   private void resetProfile() {
     Pose2d currentPose = robot.get();
     Pose2d targetPose = target.get();
-    ChassisSpeeds fieldVelocity = drive.fieldVelocity();
+    ChassisSpeeds fieldVelocity = odometry.chassisSpeeds();
     Translation2d linearFieldVelocity =
         new Translation2d(fieldVelocity.vxMetersPerSecond, fieldVelocity.vyMetersPerSecond);
 

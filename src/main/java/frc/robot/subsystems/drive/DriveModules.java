@@ -2,39 +2,31 @@ package frc.robot.subsystems.drive;
 
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.MecanumDriveWheelPositions;
-import edu.wpi.first.math.kinematics.MecanumDriveWheelSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
+import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.units.Units;
-import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
+import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+import frc.lib.team2930.TunableNumberGroup;
+import frc.lib.team6328.LoggedTunableNumber;
 import frc.robot.Constants;
 import frc.robot.Constants.DriveConstants;
 import frc.robot.Constants.Mode;
 import frc.robot.RobotOdometry;
+import frc.robot.RobotOdometry.OdometryObservation;
 import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOInputsAutoLogged;
 
+import java.util.Optional;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
-import org.littletonrobotics.junction.AutoLog;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 
-public class DriveModules {
-
-  @AutoLog
-  public static class DriveIOInputs {
-    public ChassisSpeeds realSpeeds = new ChassisSpeeds();
-    public ChassisSpeeds desiredSpeeds = new ChassisSpeeds();
-    public MecanumDriveWheelPositions positions = new MecanumDriveWheelPositions();
-  }
-
+public class DriveModules extends SubsystemBase{
   private DriveModule[] modules = new DriveModule[DriveConstants.NUM_MODULES]; // FL, FR, BL, BR
 
   static final Lock odometryLock = new ReentrantLock();
@@ -43,7 +35,31 @@ public class DriveModules {
   private final Alert gyroDisconnectedAlert =
       new Alert("Disconnected gyro, using kinematics as fallback.", AlertType.kError);
   private SwerveDriveKinematics kinematics = new SwerveDriveKinematics(DriveConstants.WHEEL_OFFSETS);
-  private RobotOdometry odometry; //TODO: update odometry with measurements
+
+  private RobotOdometry odometry;
+
+  private static final TunableNumberGroup group = new TunableNumberGroup(DriveConstants.ROOT_TABLE);
+
+  private static LoggedTunableNumber driveTunableV = group.build("drivekV");
+  private static LoggedTunableNumber driveTunableP = group.build("drivekP");
+  private static LoggedTunableNumber turnTunableV = group.build("turnkV");
+  private static LoggedTunableNumber turnTunableP = group.build("turnkP");
+
+  static { // TODO: tune PID
+    if (Constants.currentMode == Mode.REAL) {
+      driveTunableV.initDefault(0.009);
+      driveTunableP.initDefault(0);
+
+      turnTunableV.initDefault(0.009);
+      turnTunableP.initDefault(0);
+    } else {
+      driveTunableV.initDefault(0.009);
+      driveTunableP.initDefault(0);
+
+      turnTunableV.initDefault(0.009);
+      turnTunableP.initDefault(0);
+    }
+  }
 
   public DriveModules(GyroIO gyroIO, DriveModuleIO flModuleIO,
       DriveModuleIO frModuleIO,
@@ -51,15 +67,24 @@ public class DriveModules {
       DriveModuleIO brModuleIO,
       RobotOdometry odometry) {
     this.gyroIO = gyroIO;
-    modules[0] = new DriveModule(flModuleIO, 0, TunerConstants.FrontLeft);
-    modules[1] = new DriveModule(frModuleIO, 1, TunerConstants.FrontRight);
-    modules[2] = new DriveModule(blModuleIO, 2, TunerConstants.BackLeft);
-    modules[3] = new DriveModule(brModuleIO, 3, TunerConstants.BackRight);
+    modules[0] = new DriveModule(flModuleIO, 0);
+    modules[1] = new DriveModule(frModuleIO, 1);
+    modules[2] = new DriveModule(blModuleIO, 2);
+    modules[3] = new DriveModule(brModuleIO, 3);
+    updateConstants();
     this.odometry = odometry;
-
   }
 
-  public void perodic() {
+  @Override
+  public void periodic() {
+    int hc = hashCode();
+    if (
+      driveTunableV.hasChanged(hc) ||
+      driveTunableP.hasChanged(hc) ||
+      turnTunableV.hasChanged(hc) ||
+      turnTunableP.hasChanged(hc)
+    ) updateConstants();
+
     odometryLock.lock(); // Prevents odometry updates while reading data
     gyroIO.updateInputs(gyroInputs);
     Logger.processInputs("Drive/Gyro", gyroInputs);
@@ -75,15 +100,45 @@ public class DriveModules {
       }
     }
 
+    updateOdometry();
+
     // Update gyro alert
     gyroDisconnectedAlert.set(!gyroInputs.connected && Constants.currentMode != Mode.SIM);
+  }
+
+  private void updateOdometry() {
+    double[] sampleTimestamps =
+        modules[0].getOdometryTimestamps(); // All signals are sampled together
+    int sampleCount = sampleTimestamps.length;
+    for (int i = 0; i < sampleCount; i++) {
+      // Read wheel positions and deltas from each module
+      SwerveModulePosition[] modulePositions = new SwerveModulePosition[4];
+      for (int moduleIndex = 0; moduleIndex < 4; moduleIndex++) {
+        modulePositions[moduleIndex] = modules[moduleIndex].getOdometryPositions()[i];
+        Logger.recordOutput("Module Index", moduleIndex);
+        Logger.recordOutput(
+            "Odometry Position", modules[moduleIndex].getOdometryPositions()[i].distanceMeters);
+        Logger.recordOutput("Module Distance Meters", modulePositions[moduleIndex].distanceMeters);
+      }
+
+      Optional<Rotation2d> rawGyroRotation;
+      // Update gyro angle
+      if (gyroInputs.connected) {
+        // Use the real gyro angle
+        rawGyroRotation = Optional.of(gyroInputs.odometryYawPositions[i]);
+      } else {
+        rawGyroRotation = Optional.empty();
+      }
+
+      odometry.addOdometryObservation(new OdometryObservation(modulePositions, rawGyroRotation, i));
+    }
   }
 
   public void setVelocity(ChassisSpeeds speeds) {
     // Calculate module setpoints
     ChassisSpeeds discreteSpeeds = ChassisSpeeds.discretize(speeds, 0.02);
     SwerveModuleState[] setpointStates = kinematics.toSwerveModuleStates(discreteSpeeds);
-    SwerveDriveKinematics.desaturateWheelSpeeds(setpointStates, TunerConstants.kSpeedAt12Volts);
+    SwerveDriveKinematics.desaturateWheelSpeeds(setpointStates, Constants.DriveConstants.MAX_LINEAR_SPEED);
 
     // Log unoptimized setpoints and setpoint speeds
     Logger.recordOutput("SwerveStates/Setpoints", setpointStates);
@@ -130,5 +185,11 @@ public class DriveModules {
   @AutoLogOutput(key = "SwerveChassisSpeeds/Measured")
   private ChassisSpeeds getChassisSpeeds() {
     return kinematics.toChassisSpeeds(getModuleStates());
+  }
+
+  private void updateConstants() {
+    for(var module : modules) {
+      module.updateConstants(driveTunableV.get(), driveTunableP.get(), turnTunableV.get(), turnTunableP.get());
+    }
   }
 }

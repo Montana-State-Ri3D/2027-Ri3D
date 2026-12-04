@@ -19,12 +19,16 @@ import com.revrobotics.spark.config.SparkFlexConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.apriltag.AprilTagFields;
+import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
 import edu.wpi.first.math.kinematics.MecanumDriveKinematics;
+import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
+import edu.wpi.first.math.numbers.N1;
+import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.units.Units;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Distance;
@@ -56,6 +60,7 @@ public final class Constants {
 
   public static final Voltage MAX_VOLTAGE = Units.Volts.of(12);
   public static final double defaultPeriod = 0.02;
+  public static final double odometryPeriod = 0.005;
 
   public static boolean isRedAlliance() {
     return DriverStation.getAlliance().orElse(Alliance.Blue).equals(Alliance.Red);
@@ -72,7 +77,8 @@ public final class Constants {
     public static final AngularVelocity MAX_ANGULAR_SPEED =
         Units.RadiansPerSecond.of(7); // TODO: find actual value
 
-    public static final double GEAR_RATIO = 1.0 / 9.0; // how many wheel rot per motor rotation
+    public static final double DRIVE_GEAR_RATIO = 1.0 / 9.0; // how many wheel rot per motor rotation
+    public static final double TURN_GEAR_RATIO = 1.0 / 9.0; // how many wheel rot per motor rotation
 
     public static final Distance WHEEL_RAD = Units.Inch.of(3);
 
@@ -82,14 +88,25 @@ public final class Constants {
 
     public static final String[] MODULE_NAMES = {"FrontLeft", "FrontRight", "BackLeft", "BackRight"};
 
-    public static final SparkMaxConfig MOTOR_CONFIG(int id) {
+    public static final SparkMaxConfig DRIVE_MOTOR_CONFIG(int id) {
       SparkMaxConfig config = new SparkMaxConfig();
-      config.absoluteEncoder.inverted(MOTOR_INVERTS[id]);
-      config.inverted(MOTOR_INVERTS[id]);
+      config.absoluteEncoder.inverted(DRIVE_MOTOR_INVERTS[id]);
+      config.inverted(DRIVE_MOTOR_INVERTS[id]);
       config.idleMode(IdleMode.kBrake);
       config.smartCurrentLimit(40);
-      config.encoder.positionConversionFactor(GEAR_RATIO);
-      config.encoder.velocityConversionFactor(GEAR_RATIO);
+      config.encoder.positionConversionFactor(DRIVE_GEAR_RATIO);
+      config.encoder.velocityConversionFactor(DRIVE_GEAR_RATIO);
+      return config;
+    }
+
+    public static final SparkMaxConfig TURN_MOTOR_CONFIG(int id) {
+      SparkMaxConfig config = new SparkMaxConfig();
+      config.absoluteEncoder.inverted(TURN_MOTOR_INVERTS[id]);
+      config.inverted(TURN_MOTOR_INVERTS[id]);
+      config.idleMode(IdleMode.kBrake);
+      config.smartCurrentLimit(40);
+      config.encoder.positionConversionFactor(TURN_GEAR_RATIO);
+      config.encoder.velocityConversionFactor(TURN_GEAR_RATIO);
       return config;
     }
 
@@ -103,14 +120,20 @@ public final class Constants {
     };
 
     // Creating my kinematics object using the wheel locations.
-    public static final MecanumDriveKinematics KINEMATICS =
-        new MecanumDriveKinematics(
+    public static final SwerveDriveKinematics KINEMATICS =
+        new SwerveDriveKinematics(
             DriveConstants.WHEEL_OFFSETS[0],
             DriveConstants.WHEEL_OFFSETS[1],
             DriveConstants.WHEEL_OFFSETS[2],
             DriveConstants.WHEEL_OFFSETS[3]);
 
-    public static final boolean[] MOTOR_INVERTS = {true, false, true, false};
+    public static final boolean[] DRIVE_MOTOR_INVERTS = {true, false, true, false};
+    public static final boolean[] TURN_MOTOR_INVERTS = {true, false, true, false};
+
+    public static final Rotation2d FRONT_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(0);
+    public static final Rotation2d FRONT_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(0);
+    public static final Rotation2d BACK_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(0);
+    public static final Rotation2d BACK_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(0);
   }
 
   public class ElevatorConstants {
@@ -329,27 +352,39 @@ public final class Constants {
   }
 
   public class CanIDs {
-    public static final int FRONT_LEFT_DRIVE_CAN_ID = 1;
-    public static final int FRONT_RIGHT_DRIVE_CAN_ID = 2;
-    public static final int BACK_LEFT_DRIVE_CAN_ID = 3;
-    public static final int BACK_RIGHT_DRIVE_CAN_ID = 4;
+    public static final int FRONT_LEFT_DRIVE_CAN_ID = 10;
+    public static final int FRONT_LEFT_TURN_CAN_ID = 11;
+    public static final int FRONT_LEFT_ENCODER_CAN_ID = 21;
+
+    public static final int FRONT_RIGHT_DRIVE_CAN_ID = 12;
+    public static final int FRONT_RIGHT_TURN_CAN_ID = 13;
+    public static final int FRONT_RIGHT_ENCODER_CAN_ID = 22;
+
+    public static final int BACK_LEFT_DRIVE_CAN_ID = 14;
+    public static final int BACK_LEFT_TURN_CAN_ID = 15;
+    public static final int BACK_RIGHT_DRIVE_CAN_ID = 22;
+
+    public static final int BACK_RIGHT_TURN_CAN_ID = 16;
+    public static final int BACK_LEFT_ENCODER_CAN_ID = 17;
+    public static final int BACK_RIGHT_ENCODER_CAN_ID = 23;
+
     public static final int[] DRIVE_CAN_IDS = {
       FRONT_LEFT_DRIVE_CAN_ID,
       FRONT_RIGHT_DRIVE_CAN_ID,
       BACK_LEFT_DRIVE_CAN_ID,
       BACK_RIGHT_DRIVE_CAN_ID
     };
-    public static final int PIGEON_CAN_ID = 5;
-    public static final int ELEVATOR_LEAD_CAN_ID = 6;
-    public static final int ELEVATOR_FOLLOW_CAN_ID = 7;
-    public static final int INTAKE_FRONT_ROLLERS_CAN_ID = 8;
-    public static final int INTAKE_BACK_ROLLERS_CAN_ID = 9;
-    public static final int INTAKE_EXTENDER_CAN_ID = 10;
-    public static final int HOPPER_LEAD_CAN_ID = 11;
-    public static final int HOPPER_FOLLOW_CAN_ID = 12;
-    public static final int SHOOTER_LEAD_CAN_ID = 13;
-    public static final int SHOOTER_FOLLOW_CAN_ID = 14;
-    public static final int ARM_CAN_ID = 15;
+    public static final int PIGEON_CAN_ID = 10;
+    public static final int ELEVATOR_LEAD_CAN_ID = 16;
+    public static final int ELEVATOR_FOLLOW_CAN_ID = 17;
+    public static final int INTAKE_FRONT_ROLLERS_CAN_ID = 18;
+    public static final int INTAKE_BACK_ROLLERS_CAN_ID = 19;
+    public static final int INTAKE_EXTENDER_CAN_ID = 20;
+    public static final int HOPPER_LEAD_CAN_ID = 21;
+    public static final int HOPPER_FOLLOW_CAN_ID = 22;
+    public static final int SHOOTER_LEAD_CAN_ID = 23;
+    public static final int SHOOTER_FOLLOW_CAN_ID = 24;
+    public static final int ARM_CAN_ID = 25;
   }
 
   public class FieldConstants {

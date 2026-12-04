@@ -13,52 +13,22 @@
 
 package frc.robot;
 
-import com.ctre.phoenix6.configs.CANcoderConfiguration;
-import com.ctre.phoenix6.configs.TalonFXConfiguration;
-import com.ctre.phoenix6.swerve.SwerveModuleConstants;
-import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.Odometry;
+import static edu.wpi.first.units.Units.MetersPerSecond;
+
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj.XboxController;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
-import frc.lib.team2930.TunableNumberGroup;
-import frc.lib.team2930.commands.RunsWhenDisabledInstantCommand;
-import frc.lib.team6328.LoggedTunableNumber;
-import frc.robot.Constants.DriveConstants;
-import frc.robot.autonomous.AutoManager;
-import frc.robot.stateMachines.SuperStateMachine;
-import frc.robot.stateMachines.SuperStateMachine.SuperState;
-import frc.robot.subsystems.SuperStructure;
-import frc.robot.subsystems.arm.Arm;
-import frc.robot.subsystems.arm.ArmIO;
-import frc.robot.subsystems.arm.ArmIOReal;
-import frc.robot.subsystems.arm.ArmIOSim;
 import frc.robot.subsystems.drive.Drive;
-import frc.robot.subsystems.drive.DriveModuleIOTalonFX;
+import frc.robot.subsystems.drive.DriveModuleIO;
+import frc.robot.subsystems.drive.DriveModuleIONeo;
+import frc.robot.subsystems.drive.DriveModuleIOSim;
 import frc.robot.subsystems.drive.DriveModules;
 import frc.robot.subsystems.drive.PhoenixOdometryThread;
 import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOPigeon2;
-import frc.robot.subsystems.elevator.Elevator;
-import frc.robot.subsystems.elevator.ElevatorIO;
-import frc.robot.subsystems.elevator.ElevatorIOReal;
-import frc.robot.subsystems.elevator.ElevatorIOSim;
-import frc.robot.subsystems.hopper.Hopper;
-import frc.robot.subsystems.hopper.HopperIO;
-import frc.robot.subsystems.hopper.HopperIOReal;
-import frc.robot.subsystems.hopper.HopperIOSim;
-import frc.robot.subsystems.intake.Intake;
-import frc.robot.subsystems.intake.IntakeIO;
-import frc.robot.subsystems.intake.IntakeIOReal;
-import frc.robot.subsystems.intake.IntakeIOSim;
-import frc.robot.subsystems.shooter.*;
-import frc.robot.subsystems.usb_vision.*;
-import java.util.function.Supplier;
 
 /**
  * This class is where the bulk of the robot should be declared. Since Command-based is a
@@ -68,69 +38,49 @@ import java.util.function.Supplier;
  */
 public class RobotContainer {
 
-  private final Drive drive;
-  private final SuperStructure superStructure;
-  private final Elevator elevator;
-  private final Intake intake;
-  private final Hopper hopper;
-  private final Shooter shooter;
-  private final Arm arm;
-
-  private final SuperStateMachine superStateMachine;
+  private final DriveModules drive;
 
   private final CommandXboxController controller =
       new CommandXboxController(0); // Driver Controller
 
-  private SendableChooser<Supplier<Command>> autoChooser = new SendableChooser<Supplier<Command>>();
   private Command autoCommand = Commands.none();
-  private final AutoManager autoManager;
   private PhoenixOdometryThread thread = new PhoenixOdometryThread();
-  private RobotOdometry odometry = new RobotOdometry(DriveConstants.KINEMATICS, null, null)
+  private RobotOdometry odometry = new RobotOdometry();
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
     switch (Constants.currentMode) {
       case REAL: // Real robot, instantiate hardware IO implementations
-        //TODO: fix drive instantiation
-        drive = new Drive(
-          new GyroIOPigeon2(),
-          new DriveModuleIOTalonFX(0),
-          new DriveModuleIOTalonFX(1),
-          new DriveModuleIOTalonFX(2),
-          new DriveModuleIOTalonFX(3),
-          odometry, controller);
-        elevator = new Elevator(new ElevatorIOReal());
-        intake = new Intake(new IntakeIOReal());
-        shooter = new Shooter(new ShooterIOReal());
-        hopper = new Hopper(new HopperIOReal());
-        arm = new Arm(new ArmIOReal());
+        drive = new DriveModules(
+          new GyroIOPigeon2(thread),
+          new DriveModuleIONeo(0, thread),
+          new DriveModuleIONeo(1, thread),
+          new DriveModuleIONeo(2, thread),
+          new DriveModuleIONeo(3, thread),
+          odometry);
         break;
 
       case SIM: // Sim robot, instantiate physics sim IO implementations
-        drive = new Drive(new DriveModules(false), new GyroIO() {}, controller);
-        elevator = new Elevator(new ElevatorIOSim());
-        intake = new Intake(new IntakeIOSim());
-        shooter = new Shooter(new ShooterIOSim());
-        hopper = new Hopper(new HopperIOSim());
-        arm = new Arm(new ArmIOSim());
+        drive = new DriveModules(
+          new GyroIO() {},
+          new DriveModuleIOSim(0),
+          new DriveModuleIOSim(1),
+          new DriveModuleIOSim(2),
+          new DriveModuleIOSim(3),
+          odometry);
         break;
 
       default: // Replayed robot, disable IO implementations
         // (Use same number of dummy implementations as the real robot)
-        drive = new Drive(new DriveModules(false), new GyroIO() {}, controller);
-        elevator = new Elevator(new ElevatorIO() {});
-        intake = new Intake(new IntakeIO() {});
-        shooter = new Shooter(new ShooterIO() {});
-        hopper = new Hopper(new HopperIO() {});
-        arm = new Arm(new ArmIO() {});
+        drive = new DriveModules(
+          new GyroIO() {},
+          new DriveModuleIO() {},
+          new DriveModuleIO() {},
+          new DriveModuleIO() {},
+          new DriveModuleIO() {},
+          odometry);
         break;
     }
-
-    superStructure = new SuperStructure(elevator, intake, shooter, hopper, arm, drive::getPose);
-
-    superStateMachine = new SuperStateMachine(drive, superStructure);
-
-    autoManager = new AutoManager(superStateMachine, drive, superStructure);
 
     // Configure the button bindings
     configureButtonBindings();
@@ -145,68 +95,17 @@ public class RobotContainer {
    * edu.wpi.first.wpilibj2.command.button.JoystickButton}.
    */
   private void configureButtonBindings() {
-    // Reset robot rotation
-    controller.start().onTrue(Commands.runOnce(() -> drive.setRotation(new Rotation2d())));
-
-    // Score
-    controller
-        .rightTrigger()
-        .onTrue(SuperStateMachine.setStateCommand(superStateMachine, SuperState.Score))
-        .onFalse(SuperStateMachine.setStateCommand(superStateMachine, SuperState.Idle));
-
-    // Intake
-    controller
-        .rightBumper()
-        .onTrue(SuperStateMachine.setStateCommand(superStateMachine, SuperState.Intake))
-        .onFalse(SuperStateMachine.setStateCommand(superStateMachine, SuperState.Idle));
-
-    // Reverse
-    controller
-        .leftTrigger()
-        .onTrue(SuperStateMachine.setStateCommand(superStateMachine, SuperState.Reverse))
-        .onFalse(SuperStateMachine.setStateCommand(superStateMachine, SuperState.Idle));
-
-    // Climb
-    controller
-        .leftBumper()
-        .onTrue(SuperStateMachine.setStateCommand(superStateMachine, SuperState.ClimbPrep))
-        .onFalse(SuperStateMachine.setStateCommand(superStateMachine, SuperState.Climb));
-
-    SmartDashboard.putData(
-        "Brake Mode",
-        new RunsWhenDisabledInstantCommand(
-            () -> {
-              elevator.setIdleMode(IdleMode.kBrake);
-              intake.setIdleMode(IdleMode.kBrake);
-              shooter.setIdleMode(IdleMode.kBrake);
-              arm.setIdleMode(IdleMode.kBrake);
-            }));
-
-    SmartDashboard.putData(
-        "Coast Mode",
-        new RunsWhenDisabledInstantCommand(
-            () -> {
-              elevator.setIdleMode(IdleMode.kCoast);
-              intake.setIdleMode(IdleMode.kCoast);
-              shooter.setIdleMode(IdleMode.kCoast);
-              arm.setIdleMode(IdleMode.kCoast);
-            }));
-
-    SmartDashboard.putData(
-        "Zero Robot",
-        new RunsWhenDisabledInstantCommand(
-            () -> {
-              elevator.resetSensorToHomePosition();
-              intake.resetExtenderSensorToHomePosition();
-              arm.resetSensorToHomePosition();
-            }));
+    drive.setDefaultCommand(Commands.run(() -> {
+      drive.setVelocity(
+        new ChassisSpeeds(
+          controller.getLeftX() * Constants.DriveConstants.MAX_LINEAR_SPEED.in(MetersPerSecond),
+          controller.getLeftY() * Constants.DriveConstants.MAX_LINEAR_SPEED.in(MetersPerSecond),
+          controller.getRightX() * Constants.DriveConstants.MAX_LINEAR_SPEED.in(MetersPerSecond)
+      ));
+    }, drive));
   }
 
   private void configureAutoChooser() {
-    autoChooser = autoManager.getAutos();
-    autoChooser.onChange((commandSupplier) -> autoCommand = commandSupplier.get());
-    SmartDashboard.putData("AutoChooser", autoChooser);
-    autoCommand = autoChooser.getSelected().get();
   }
 
   /**
@@ -218,9 +117,7 @@ public class RobotContainer {
     return autoCommand;
   }
 
-  public void robotPeriodic() {
-    superStateMachine.periodic();
-  }
+  public void robotPeriodic() { }
 
   public void onDisabled() {
     drive.stop();

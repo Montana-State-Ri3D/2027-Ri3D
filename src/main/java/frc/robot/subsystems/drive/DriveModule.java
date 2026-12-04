@@ -1,5 +1,8 @@
 package frc.robot.subsystems.drive;
 
+import static edu.wpi.first.units.Units.Meters;
+import static edu.wpi.first.units.Units.RadiansPerSecond;
+
 import org.littletonrobotics.junction.Logger;
 
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
@@ -10,8 +13,10 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.units.Units;
+import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
+import frc.robot.Constants;
 import frc.robot.Constants.DriveConstants;
 
 public class DriveModule{
@@ -22,6 +27,8 @@ public class DriveModule{
     private final Alert driveDisconnectedAlert;
     private final Alert turnDisconnectedAlert;
     private final Alert turnEncoderDisconnectedAlert;
+
+    private SwerveModulePosition[] odometryPositions = new SwerveModulePosition[] {};
 
     public DriveModule(DriveModuleIO io, int index){
         this.io = io;
@@ -46,7 +53,7 @@ public class DriveModule{
 
         // Calculate positions for odometry
         int sampleCount = inputs.odometryTimestamps.length; // All signals are sampled together
-        SwerveModulePosition[] odometryPositions = new SwerveModulePosition[sampleCount];
+        odometryPositions = new SwerveModulePosition[sampleCount];
         for (int i = 0; i < sampleCount; i++) {
             double positionMeters = inputs.odometryDrivePositionsRad[i] * DriveConstants.WHEEL_RAD.in(Units.Meter);
             Rotation2d angle = inputs.odometryTurnPositions[i];
@@ -66,7 +73,8 @@ public class DriveModule{
         state.cosineScale(inputs.turnAbsolutePosition);
 
         // Apply setpoints
-        io.setDriveVelocity(Units.MetersPerSecond.of(state.speedMetersPerSecond));
+        Logger.recordOutput("TestApply/" + Integer.toString(index), state.speedMetersPerSecond / Constants.DriveConstants.WHEEL_RAD.in(Meters));
+        io.setDriveVelocity(AngularVelocity.ofBaseUnits(state.speedMetersPerSecond / Constants.DriveConstants.WHEEL_RAD.in(Meters), RadiansPerSecond));
         io.setTurnPosition(state.angle);
     }
 
@@ -76,6 +84,21 @@ public class DriveModule{
     }
 
     public SwerveModuleState getState(){
-        return new SwerveModuleState(inputs.driveVelMetersPerSecond, Rotation2d.fromRotations(inputs.turnRelativePosRotations));
+        return new SwerveModuleState(inputs.driveVelocityRadPerSec, inputs.turnAbsolutePosition);
+    }
+
+    /** Returns the module positions received this cycle. */
+    public SwerveModulePosition[] getOdometryPositions() {
+        return odometryPositions;
+    }
+
+    /** Returns the timestamps of the samples received this cycle. */
+    public double[] getOdometryTimestamps() {
+        return inputs.odometryTimestamps;
+    }
+
+    public void updateConstants(double drivekV, double drivekP, double turnkV, double turnkP) {
+        io.updateDriveMotorConfig(drivekV, drivekP);
+        io.updateTurnMotorConfig(turnkV, turnkP);
     }
 }

@@ -9,8 +9,10 @@ import frc.lib.team2930.GeometryUtil;
 import frc.lib.team2930.LoggerEntry;
 import frc.lib.team2930.LoggerGroup;
 import frc.lib.team2930.StateMachine;
+import frc.robot.RobotOdometry;
 import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.ShooterConstants;
+import frc.robot.RobotOdometry.OdometryObservation;
 import frc.robot.subsystems.SuperStructure;
 import frc.robot.subsystems.SuperStructure.StructureState;
 import frc.robot.subsystems.drive.Drive;
@@ -19,17 +21,19 @@ public class ScoreStateMachine extends StateMachine {
 
   private final Drive drive;
   private final SuperStructure superStructure;
+  private final RobotOdometry odometry;
 
   private final LoggerGroup conditions = LoggerGroup.build("ScoreStateMachine/ShootConditions");
   private final LoggerEntry.Bool shooterAtRPM = conditions.buildBoolean("ShooterAtRPM");
   private final LoggerEntry.Bool robotAtAngle = conditions.buildBoolean("RobotAtAngle");
   Timer time = new Timer();
 
-  public ScoreStateMachine(Drive drive, SuperStructure superStructure) {
+  public ScoreStateMachine(Drive drive, SuperStructure superStructure, RobotOdometry odometry) {
     super("ScoreStateMachine");
 
     this.drive = drive;
     this.superStructure = superStructure;
+    this.odometry = odometry;
 
     setInitialState(stateWithName("ScorePrep", () -> scorePrep()));
   }
@@ -58,8 +62,7 @@ public class ScoreStateMachine extends StateMachine {
 
   private Rotation2d calcDesiredRobotAngle() {
     Pose2d shooterPose =
-        drive
-            .getPose()
+        odometry.getEstimatedPose2d()
             .plus(
                 new Transform2d(
                     ShooterConstants.HORIZONTAL_OFFSET, Units.Inches.of(0), Rotation2d.kZero));
