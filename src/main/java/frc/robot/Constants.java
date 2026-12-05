@@ -362,11 +362,11 @@ public final class Constants {
 
     public static final int BACK_LEFT_DRIVE_CAN_ID = 14;
     public static final int BACK_LEFT_TURN_CAN_ID = 15;
-    public static final int BACK_RIGHT_DRIVE_CAN_ID = 22;
+    public static final int BACK_LEFT_ENCODER_CAN_ID = 23;
 
-    public static final int BACK_RIGHT_TURN_CAN_ID = 16;
-    public static final int BACK_LEFT_ENCODER_CAN_ID = 17;
-    public static final int BACK_RIGHT_ENCODER_CAN_ID = 23;
+    public static final int BACK_RIGHT_DRIVE_CAN_ID = 16;
+    public static final int BACK_RIGHT_TURN_CAN_ID = 17;
+    public static final int BACK_RIGHT_ENCODER_CAN_ID = 24;
 
     public static final int[] DRIVE_CAN_IDS = {
       FRONT_LEFT_DRIVE_CAN_ID,
