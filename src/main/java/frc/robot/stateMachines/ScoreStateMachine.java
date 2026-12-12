@@ -40,14 +40,6 @@ public class ScoreStateMachine extends StateMachine {
 
   private StateHandler scorePrep() {
     if (!time.isRunning()) time.start();
-    drive.setTargetAngle(calcDesiredRobotAngle());
-    // drive.setState(DriveState.RotateToAngle);
-    // superStructure.setState(StructureState.ScorePrep);
-    superStructure.getShooter().setVel(Units.RPM.of(4000));
-    boolean atRPM = superStructure.getShooter().isAtTarget();
-    boolean atAngle = drive.isAtTargetAngle();
-    shooterAtRPM.info(atRPM);
-    robotAtAngle.info(atAngle);
     return time.hasElapsed(1)
         // && atAngle
         ? stateWithName("Score", () -> score())

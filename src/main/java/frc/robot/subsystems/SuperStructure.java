@@ -20,11 +20,6 @@ import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.IntakeConstants;
 import frc.robot.Constants.ShooterConstants;
 import frc.robot.Constants.SuperStructureConstants;
-import frc.robot.subsystems.arm.Arm;
-import frc.robot.subsystems.elevator.Elevator;
-import frc.robot.subsystems.hopper.Hopper;
-import frc.robot.subsystems.intake.Intake;
-import frc.robot.subsystems.shooter.Shooter;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 
@@ -42,11 +37,6 @@ public class SuperStructure extends SubsystemBase {
 
   private StructureState state = StructureState.Idle;
 
-  private final Elevator elevator;
-  private final Intake intake;
-  private final Shooter shooter;
-  private final Hopper hopper;
-  private final Arm arm;
   private final Supplier<Pose2d> robotPose;
 
   private TunableNumberGroup tunableGroup =
@@ -88,17 +78,7 @@ public class SuperStructure extends SubsystemBase {
 
   /** Creates a new SuperStructure. */
   public SuperStructure(
-      Elevator elevator,
-      Intake intake,
-      Shooter shooter,
-      Hopper hopper,
-      Arm arm,
       Supplier<Pose2d> robotPose) {
-    this.elevator = elevator;
-    this.intake = intake;
-    this.shooter = shooter;
-    this.arm = arm;
-    this.hopper = hopper;
     this.robotPose = robotPose;
   }
 
@@ -106,80 +86,16 @@ public class SuperStructure extends SubsystemBase {
   public void periodic() {
     switch (state) {
       case Idle:
-        elevator.setHeight(Units.Inches.of(stowElevatorHeightInches.get()));
-        elevator.setServoPositions(elevatorServoUnactuatedPos.get());
-        intake.setFrontVel(Units.RPM.of(0));
-        intake.setBackVel(Units.RPM.of(0));
-        intake.setExtenderPos(IntakeConstants.Extender.MAX_LENGTH);
-        hopper.setVel(Units.RPM.of(0));
-        shooter.setVel(Units.RPM.of(0));
-        arm.setAngle(Rotation2d.kZero);
         break;
       case Intake:
-        elevator.setHeight(Units.Inches.of(stowElevatorHeightInches.get()));
-        elevator.setServoPositions(elevatorServoUnactuatedPos.get());
-        intake.setFrontVel(Units.RPM.of(intakeFrontVelRPM.get()));
-        intake.setBackVel(Units.RPM.of(intakeBackVelRPM.get()));
-        intake.setExtenderPos(IntakeConstants.Extender.MAX_LENGTH);
-        hopper.setVel(Units.RPM.of(0));
-        shooter.setVel(Units.RPM.of(0));
-        arm.setAngle(Rotation2d.kZero);
         break;
       case ScorePrep:
-        elevator.setHeight(Units.Inches.of(stowElevatorHeightInches.get()));
-        elevator.setServoPositions(elevatorServoUnactuatedPos.get());
-        intake.setFrontVel(Units.RPM.of(intakeFrontVelRPM.get()));
-        intake.setBackVel(Units.RPM.of(intakeBackVelRPM.get()));
-        intake.setExtenderPos(IntakeConstants.Extender.MAX_LENGTH);
-        hopper.setVel(Units.RPM.of(0));
-        shooter.setVel(
-            getOptimalShooterVel());
-        arm.setAngle(Rotation2d.kZero);
         break;
       case Score:
-        elevator.setHeight(Units.Inches.of(stowElevatorHeightInches.get()));
-        elevator.setServoPositions(elevatorServoUnactuatedPos.get());
-        intake.setFrontVel(Units.RPM.of(intakeFrontVelRPM.get()));
-        intake.setBackVel(Units.RPM.of(intakeBackVelRPM.get()));
-        intake.setExtenderPos(IntakeConstants.Extender.MAX_LENGTH);
-        hopper.setVel(Units.RPM.of(hopperVelRPM.get()));
-        shooter.setVel(
-            getOptimalShooterVel());
-        arm.setAngle(Rotation2d.kZero);
-        break;
-      case ClimbPrep:
-        elevator.setHeight(Units.Inches.of(climbPrepElevatorHeightInches.get()));
-        intake.setFrontVel(Units.RPM.of(0));
-        intake.setBackVel(Units.RPM.of(0));
-        intake.setExtenderPos(IntakeConstants.Extender.HOME_POSITION);
-        if (intake.isExtenderAtTarget()) {
-          elevator.setServoPositions(elevatorServoActuatedPos.get());
-        } else {
-          elevator.setServoPositions(elevatorServoUnactuatedPos.get());
-        }
-        hopper.setVel(Units.RPM.of(0));
-        shooter.setVel(Units.RPM.of(0));
-        arm.setAngle(Rotation2d.kZero);
         break;
       case Climb:
-        elevator.setHeight(Units.Inches.of(climbElevatorHeightInches.get()));
-        elevator.setServoPositions(elevatorServoActuatedPos.get());
-        intake.setFrontVel(Units.RPM.of(0));
-        intake.setBackVel(Units.RPM.of(0));
-        intake.setExtenderPos(IntakeConstants.Extender.HOME_POSITION);
-        hopper.setVel(Units.RPM.of(0));
-        shooter.setVel(Units.RPM.of(0));
-        arm.setAngle(Rotation2d.kZero);
         break;
       case Reverse:
-        elevator.setHeight(Units.Inches.of(stowElevatorHeightInches.get()));
-        elevator.setServoPositions(elevatorServoUnactuatedPos.get());
-        intake.setFrontVel(Units.RPM.of(0));
-        intake.setBackVel(Units.RPM.of(0));
-        intake.setExtenderPos(IntakeConstants.Extender.MAX_LENGTH);
-        hopper.setVel(Units.RPM.of(-hopperVelRPM.get()));
-        shooter.setVel(Units.RPM.of(0));
-        arm.setAngle(Rotation2d.kZero);
         break;
       default:
         break;
@@ -193,18 +109,6 @@ public class SuperStructure extends SubsystemBase {
 
   public void setState(StructureState state) {
     this.state = state;
-  }
-
-  public Elevator getElevator() {
-    return elevator;
-  }
-
-  public Shooter getShooter() {
-    return shooter;
-  }
-
-  public Intake getIntake() {
-    return intake;
   }
 
   private AngularVelocity getOptimalShooterVel() {

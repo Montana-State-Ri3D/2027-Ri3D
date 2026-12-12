@@ -58,9 +58,7 @@ public class AutoStateMachine extends StateMachine {
 
   private StateHandler climbPrep() {
     stateMachine.setState(SuperState.ClimbPrepAuto);
-    if (superStructure.getElevator().isAtTarget()
-        && superStructure.getIntake().isExtenderAtTarget()
-        && drive.isAtTargetPose()) {
+    if (drive.isAtTargetPose()) {
       drive.setTrajectory(ChoreoTrajectoryWithName.getTrajectory("Path3"));
       return stateWithName("Climb", () -> climb());
     }
