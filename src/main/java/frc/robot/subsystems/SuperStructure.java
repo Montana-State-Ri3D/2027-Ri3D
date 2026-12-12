@@ -23,7 +23,7 @@ import frc.robot.Constants.SuperStructureConstants;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 
-public class SuperStructure extends SubsystemBase {
+public class SuperStructure {
 
   public enum StructureState {
     Idle,
@@ -82,7 +82,6 @@ public class SuperStructure extends SubsystemBase {
     this.robotPose = robotPose;
   }
 
-  @Override
   public void periodic() {
     switch (state) {
       case Idle:

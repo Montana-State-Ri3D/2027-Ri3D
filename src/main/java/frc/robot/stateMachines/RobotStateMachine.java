@@ -87,6 +87,7 @@ public class RobotStateMachine {
     stateLogger.info(state.name());
     prevState = state;
     driveStateMachine.periodic();
+    superStructure.periodic();
   }
 
   public void setState(SuperState state) {
