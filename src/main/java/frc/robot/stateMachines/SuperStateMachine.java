@@ -8,10 +8,9 @@ import frc.lib.team2930.LoggerGroup;
 import frc.lib.team2930.StateMachine;
 import frc.robot.Robot;
 import frc.robot.RobotOdometry;
+import frc.robot.stateMachines.DriveStateMachine.DriveState;
 import frc.robot.subsystems.SuperStructure;
 import frc.robot.subsystems.SuperStructure.StructureState;
-import frc.robot.subsystems.drive.Drive;
-import frc.robot.subsystems.drive.Drive.DriveState;
 import java.util.function.Supplier;
 
 public class SuperStateMachine {
@@ -30,7 +29,7 @@ public class SuperStateMachine {
   private SuperState state = SuperState.Idle;
   private boolean newState;
 
-  private final Drive drive;
+  private final DriveStateMachine driveStateMachine;
   private final SuperStructure superStructure;
   private final RobotOdometry odometry;
 
@@ -39,8 +38,8 @@ public class SuperStateMachine {
   private LoggerGroup group = LoggerGroup.build("SuperStateMachine");
   private LoggerEntry.Text stateLogger = group.buildString("currentState");
 
-  public SuperStateMachine(Drive drive, SuperStructure superStructure, RobotOdometry odometry) {
-    this.drive = drive;
+  public SuperStateMachine(DriveStateMachine driveStateMachine, SuperStructure superStructure, RobotOdometry odometry) {
+    this.driveStateMachine = driveStateMachine;
     this.superStructure = superStructure;
     this.odometry = odometry;
   }
@@ -50,48 +49,44 @@ public class SuperStateMachine {
     switch (state) {
       case Idle:
         superStructure.setState(StructureState.Idle);
-        drive.setState(DriveState.Controller);
+        driveStateMachine.setState(DriveState.Controller);
         break;
       case Intake:
-        runStateMachine(() -> new IntakeStateMachine(this, drive, superStructure, false), newState);
+        superStructure.setState(StructureState.Intake);
+        driveStateMachine.setState(DriveState.Controller);
         break;
       case Score:
-        runStateMachine(() -> new ScoreStateMachine(drive, superStructure, odometry), newState);
+        superStructure.setState(StructureState.Score);
+        driveStateMachine.setState(DriveState.Controller);
         break;
       case ClimbPrep:
         superStructure.setState(StructureState.ClimbPrep);
-        drive.setState(DriveState.Controller);
+        driveStateMachine.setState(DriveState.Controller);
         break;
       case Climb:
         superStructure.setState(StructureState.Climb);
-        drive.setState(DriveState.Controller);
+        driveStateMachine.setState(DriveState.Controller);
         break;
       case AutoIntake:
-        runStateMachine(() -> new IntakeStateMachine(this, drive, superStructure, true), newState);
+        superStructure.setState(StructureState.Intake);
+        driveStateMachine.setState(DriveState.PathFollow);
         break;
       case ClimbPrepAuto:
         superStructure.setState(StructureState.ClimbPrep);
-        drive.setState(DriveState.PathFollow);
+        driveStateMachine.setState(DriveState.PathFollow);
         break;
       case Reverse:
         superStructure.setState(StructureState.Reverse);
-        drive.setState(DriveState.Controller);
+        driveStateMachine.setState(DriveState.Controller);
         break;
       default:
         superStructure.setState(StructureState.Idle);
-        drive.setState(DriveState.Controller);
+        driveStateMachine.setState(DriveState.Controller);
         break;
     }
     stateLogger.info(state.name());
     prevState = state;
-  }
-
-  private void runStateMachine(Supplier<StateMachine> machineSupplier, boolean newState) {
-    if (newState) {
-      currentMachine = machineSupplier.get();
-      currentMachine.init();
-    }
-    currentMachine.advance();
+    driveStateMachine.periodic();
   }
 
   public void setState(SuperState state) {

@@ -24,7 +24,8 @@ import frc.robot.Constants;
 import frc.robot.Robot;
 import frc.robot.RobotOdometry;
 import frc.robot.Constants.DriveConstants;
-import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.drive.DriveModules;
+
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
@@ -98,7 +99,7 @@ public class DriveToPose {
     minThetaFFSReset.initDefault(0.1);
   }
 
-  private final Drive drive;
+  private final DriveModules modules;
   private final Supplier<Pose2d> target;
 
   private TrapezoidProfile driveProfile;
@@ -121,8 +122,8 @@ public class DriveToPose {
   private Supplier<Translation2d> linearFF = () -> Translation2d.kZero;
   private DoubleSupplier omegaFF = () -> 0.0;
 
-  public DriveToPose(Drive drive, Supplier<Pose2d> target, RobotOdometry odometry) {
-    this.drive = drive;
+  public DriveToPose(DriveModules modules, Supplier<Pose2d> target, RobotOdometry odometry) {
+    this.modules = modules;
     this.target = target;
     this.robot = () -> odometry.getEstimatedPose2d();
     this.odometry = odometry;
@@ -131,20 +132,20 @@ public class DriveToPose {
     thetaController.enableContinuousInput(-Math.PI, Math.PI);
   }
 
-  public DriveToPose(Drive drive, Supplier<Pose2d> target, Supplier<Pose2d> robot, RobotOdometry odometry) {
-    this(drive, target, odometry);
+  public DriveToPose(DriveModules modules, Supplier<Pose2d> target, Supplier<Pose2d> robot, RobotOdometry odometry) {
+    this(modules, target, odometry);
     this.robot = robot;
   }
 
   public DriveToPose(
-      Drive drive,
+      DriveModules modules,
       Supplier<Pose2d> target,
       Supplier<Pose2d> robot,
       Supplier<Translation2d> linearFF,
       DoubleSupplier omegaFF,
       RobotOdometry odometry
       ) {
-    this(drive, target, robot, odometry);
+    this(modules, target, robot, odometry);
     this.linearFF = linearFF;
     this.omegaFF = omegaFF;
   }
@@ -273,8 +274,8 @@ public class DriveToPose {
     }
 
     // Command speeds
-    if (drive != null) {
-      drive.driveRobotCentric(
+    if (modules != null) {
+      modules.setVelocity(
           ChassisSpeeds.fromFieldRelativeSpeeds(
               driveVelocity.getX(),
               driveVelocity.getY(),
@@ -329,7 +330,7 @@ public class DriveToPose {
   }
 
   public void end() {
-    if (drive != null) drive.stop();
+    if (modules != null) modules.stop();
     running = false;
     // Clear logs
     Logger.recordOutput("DriveToPose/Setpoint", new Pose2d[] {});

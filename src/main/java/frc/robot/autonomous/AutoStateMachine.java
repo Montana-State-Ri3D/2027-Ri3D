@@ -4,17 +4,17 @@ import edu.wpi.first.wpilibj.Timer;
 import frc.lib.team2930.StateMachine;
 import frc.lib.team2930.TunableNumberGroup;
 import frc.lib.team6328.LoggedTunableNumber;
+import frc.robot.stateMachines.DriveStateMachine;
+import frc.robot.stateMachines.DriveStateMachine.DriveState;
 import frc.robot.stateMachines.SuperStateMachine;
 import frc.robot.stateMachines.SuperStateMachine.SuperState;
 import frc.robot.subsystems.SuperStructure;
-import frc.robot.subsystems.drive.Drive;
-import frc.robot.subsystems.drive.Drive.DriveState;
 
 public class AutoStateMachine extends StateMachine {
 
   private final SuperStructure superStructure;
   private final SuperStateMachine stateMachine;
-  private final Drive drive;
+  private final DriveStateMachine drive;
 
   private Timer autoScoreTimer = new Timer();
   private TunableNumberGroup group = new TunableNumberGroup("AutoStateMachine");
@@ -22,7 +22,7 @@ public class AutoStateMachine extends StateMachine {
   private ChoreoTrajectoryWithName[] trajectories = new ChoreoTrajectoryWithName[3];
 
   public AutoStateMachine(
-      SuperStructure superStructure, SuperStateMachine stateMachine, Drive drive) {
+      SuperStructure superStructure, SuperStateMachine stateMachine, DriveStateMachine drive) {
     super("AutoStateMachine");
     this.superStructure = superStructure;
     this.stateMachine = stateMachine;

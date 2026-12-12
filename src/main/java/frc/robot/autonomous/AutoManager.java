@@ -5,9 +5,9 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import frc.lib.team2930.StateMachine;
 import frc.lib.team2930.commands.RunStateMachineCommand;
+import frc.robot.stateMachines.DriveStateMachine;
 import frc.robot.stateMachines.SuperStateMachine;
 import frc.robot.subsystems.SuperStructure;
-import frc.robot.subsystems.drive.Drive;
 import java.util.function.Supplier;
 
 public class AutoManager {
@@ -15,10 +15,10 @@ public class AutoManager {
   public record Auto(String name, Supplier<Command> command) {}
 
   private final SuperStateMachine stateMachine;
-  private final Drive drive;
+  private final DriveStateMachine drive;
   private final SuperStructure superStructure;
 
-  public AutoManager(SuperStateMachine stateMachine, Drive drive, SuperStructure superStructure) {
+  public AutoManager(SuperStateMachine stateMachine, DriveStateMachine drive, SuperStructure superStructure) {
     this.stateMachine = stateMachine;
     this.drive = drive;
     this.superStructure = superStructure;
