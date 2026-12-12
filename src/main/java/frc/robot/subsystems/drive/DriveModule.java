@@ -103,4 +103,10 @@ public class DriveModule{
         io.updateDriveMotorConfig(drivekS, drivekV, drivekA, drivekG, drivekP, drivekI, drivekD);
         io.updateTurnMotorConfig(turnkS, turnkV, turnkA, turnkG, turnkP, turnkI, turnkD);
     }
+
+      /** Runs the module with the specified output while controlling to zero degrees. */
+    public void runCharacterization(double output) {
+        io.setDriveVoltage(Units.Volts.of(output));
+        io.setTurnPosition(Rotation2d.kZero);
+    }
 }

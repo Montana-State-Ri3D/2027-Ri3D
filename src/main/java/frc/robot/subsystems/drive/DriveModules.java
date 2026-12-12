@@ -5,9 +5,12 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
+import edu.wpi.first.units.Units;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
+import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import edu.wpi.first.wpilibj.DriverStation;
 import frc.lib.team2930.TunableNumberGroup;
 import frc.lib.team6328.LoggedTunableNumber;
@@ -38,6 +41,8 @@ public class DriveModules extends SubsystemBase{
 
   private RobotOdometry odometry;
 
+  private SysIdRoutine sysId;
+
   private static final TunableNumberGroup group = new TunableNumberGroup(DriveConstants.ROOT_TABLE);
 
   private static LoggedTunableNumber driveTunableS = group.build("drivekS");
@@ -66,15 +71,15 @@ public class DriveModules extends SubsystemBase{
       driveTunableD.initDefault(0);
 
       turnTunableS.initDefault(0);
-      turnTunableV.initDefault(0.009);
+      turnTunableV.initDefault(0);
       turnTunableA.initDefault(0);
       turnTunableG.initDefault(0);
-      turnTunableP.initDefault(0);
+      turnTunableP.initDefault(0.01);
       turnTunableI.initDefault(0);
       turnTunableD.initDefault(0);
     } else {
       driveTunableS.initDefault(0);
-      driveTunableV.initDefault(0.009);
+      driveTunableV.initDefault(0.09);
       driveTunableA.initDefault(0);
       driveTunableG.initDefault(0);
       driveTunableP.initDefault(0);
@@ -82,10 +87,10 @@ public class DriveModules extends SubsystemBase{
       driveTunableD.initDefault(0);
 
       turnTunableS.initDefault(0);
-      turnTunableV.initDefault(0.009);
+      turnTunableV.initDefault(0);
       turnTunableA.initDefault(0);
       turnTunableG.initDefault(0);
-      turnTunableP.initDefault(0);
+      turnTunableP.initDefault(0.001);
       turnTunableI.initDefault(0);
       turnTunableD.initDefault(0);
     }
@@ -103,6 +108,17 @@ public class DriveModules extends SubsystemBase{
     modules[3] = new DriveModule(brModuleIO, 3);
     updateConstants();
     this.odometry = odometry;
+    
+    // Configure SysId
+    sysId =
+        new SysIdRoutine(
+            new SysIdRoutine.Config(
+                null,
+                null,
+                null,
+                (state) -> Logger.recordOutput("Drive/SysIdState", state.toString())),
+            new SysIdRoutine.Mechanism(
+                (voltage) -> runCharacterization(voltage.in(Units.Volts)), null, this));
   }
 
   @Override
@@ -161,6 +177,27 @@ public class DriveModules extends SubsystemBase{
       }
 
       odometry.addOdometryObservation(new OdometryObservation(modulePositions, rawGyroRotation, i));
+    }
+  }
+
+
+  /** Returns a command to run a quasistatic test in the specified direction. */
+  public Command sysIdQuasistatic(SysIdRoutine.Direction direction) {
+    return run(() -> runCharacterization(0.0))
+        .withTimeout(1.0)
+        .andThen(sysId.quasistatic(direction));
+  }
+
+  /** Returns a command to run a dynamic test in the specified direction. */
+  public Command sysIdDynamic(SysIdRoutine.Direction direction) {
+    return run(() -> runCharacterization(0.0)).withTimeout(1.0).andThen(sysId.dynamic(direction));
+  }
+
+
+  /** Runs the drive in a straight line with the specified drive output. */
+  public void runCharacterization(double output) {
+    for (int i = 0; i < 4; i++) {
+      modules[i].runCharacterization(output);
     }
   }
 
