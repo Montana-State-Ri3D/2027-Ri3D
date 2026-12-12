@@ -44,7 +44,7 @@ public interface DriveModuleIO {
 
   public default void setTurnPosition(Rotation2d angle) {}
 
-  public default void updateDriveMotorConfig(double kV, double kP) {}
+  public default void updateDriveMotorConfig(double kS, double kV, double kA, double kG, double kP, double kI, double kD) {}
 
-  public default void updateTurnMotorConfig(double kV, double kP) {}
+  public default void updateTurnMotorConfig(double kS, double kV, double kA, double kG, double kP, double kI, double kD) {}
 }

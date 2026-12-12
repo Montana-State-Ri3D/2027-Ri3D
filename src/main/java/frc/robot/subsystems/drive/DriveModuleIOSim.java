@@ -76,12 +76,12 @@ public class DriveModuleIOSim implements DriveModuleIO {
   }
 
   @Override
-  public void updateDriveMotorConfig(double kV, double kP) {
-    driveMotor.setConfig(kP, 0, 0, kV, 0);
+  public void updateDriveMotorConfig(double kS, double kV, double kA, double kG, double kP, double kI, double kD) {
+    driveMotor.setConfig(kP, kI, kD, kV, kG);
   }
 
   @Override
-  public void updateTurnMotorConfig(double kV, double kP) {
-    turnMotor.setConfig(kP, 0, 0, kV, 0);
+  public void updateTurnMotorConfig(double kS, double kV, double kA, double kG, double kP, double kI, double kD) {
+    turnMotor.setConfig(kP, kI, kD, kV, kG);
   }
 }

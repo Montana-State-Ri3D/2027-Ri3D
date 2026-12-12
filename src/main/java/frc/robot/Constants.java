@@ -88,7 +88,7 @@ public final class Constants {
 
     public static final String[] MODULE_NAMES = {"FrontLeft", "FrontRight", "BackLeft", "BackRight"};
 
-    public static final SparkMaxConfig DRIVE_MOTOR_CONFIG(int id) {
+    public static final SparkMaxConfig DRIVE_MOTOR_BASE_CONFIG(int id) {
       SparkMaxConfig config = new SparkMaxConfig();
       config.absoluteEncoder.inverted(DRIVE_MOTOR_INVERTS[id]);
       config.inverted(DRIVE_MOTOR_INVERTS[id]);
@@ -99,7 +99,7 @@ public final class Constants {
       return config;
     }
 
-    public static final SparkMaxConfig TURN_MOTOR_CONFIG(int id) {
+    public static final SparkMaxConfig TURN_MOTOR_BASE_CONFIG(int id) {
       SparkMaxConfig config = new SparkMaxConfig();
       config.absoluteEncoder.inverted(TURN_MOTOR_INVERTS[id]);
       config.inverted(TURN_MOTOR_INVERTS[id]);

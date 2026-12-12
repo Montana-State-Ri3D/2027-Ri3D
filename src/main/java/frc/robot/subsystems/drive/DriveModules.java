@@ -40,24 +40,54 @@ public class DriveModules extends SubsystemBase{
 
   private static final TunableNumberGroup group = new TunableNumberGroup(DriveConstants.ROOT_TABLE);
 
+  private static LoggedTunableNumber driveTunableS = group.build("drivekS");
   private static LoggedTunableNumber driveTunableV = group.build("drivekV");
+  private static LoggedTunableNumber driveTunableA = group.build("drivekA");
+  private static LoggedTunableNumber driveTunableG = group.build("drivekG");
   private static LoggedTunableNumber driveTunableP = group.build("drivekP");
+  private static LoggedTunableNumber driveTunableI = group.build("drivekI");
+  private static LoggedTunableNumber driveTunableD = group.build("drivekD");
+  private static LoggedTunableNumber turnTunableS = group.build("turnkS");
   private static LoggedTunableNumber turnTunableV = group.build("turnkV");
+  private static LoggedTunableNumber turnTunableA = group.build("turnkA");
+  private static LoggedTunableNumber turnTunableG = group.build("turnkG");
   private static LoggedTunableNumber turnTunableP = group.build("turnkP");
+  private static LoggedTunableNumber turnTunableI = group.build("turnkI");
+  private static LoggedTunableNumber turnTunableD = group.build("turnkD");
 
   static { // TODO: tune PID
     if (Constants.currentMode == Mode.REAL) {
+      driveTunableS.initDefault(0);
       driveTunableV.initDefault(0.009);
+      driveTunableA.initDefault(0);
+      driveTunableG.initDefault(0);
       driveTunableP.initDefault(0);
+      driveTunableI.initDefault(0);
+      driveTunableD.initDefault(0);
 
+      turnTunableS.initDefault(0);
       turnTunableV.initDefault(0.009);
+      turnTunableA.initDefault(0);
+      turnTunableG.initDefault(0);
       turnTunableP.initDefault(0);
+      turnTunableI.initDefault(0);
+      turnTunableD.initDefault(0);
     } else {
+      driveTunableS.initDefault(0);
       driveTunableV.initDefault(0.009);
+      driveTunableA.initDefault(0);
+      driveTunableG.initDefault(0);
       driveTunableP.initDefault(0);
+      driveTunableI.initDefault(0);
+      driveTunableD.initDefault(0);
 
+      turnTunableS.initDefault(0);
       turnTunableV.initDefault(0.009);
+      turnTunableA.initDefault(0);
+      turnTunableG.initDefault(0);
       turnTunableP.initDefault(0);
+      turnTunableI.initDefault(0);
+      turnTunableD.initDefault(0);
     }
   }
 
@@ -189,7 +219,11 @@ public class DriveModules extends SubsystemBase{
 
   private void updateConstants() {
     for(var module : modules) {
-      module.updateConstants(driveTunableV.get(), driveTunableP.get(), turnTunableV.get(), turnTunableP.get());
+      module.updateConstants(
+        driveTunableS.get(), driveTunableV.get(), driveTunableA.get(), driveTunableG.get(),
+        driveTunableP.get(), driveTunableI.get(), driveTunableD.get(),
+        turnTunableS.get(), turnTunableV.get(), turnTunableA.get(), turnTunableG.get(),
+        turnTunableP.get(), turnTunableI.get(), turnTunableD.get());
     }
   }
 }

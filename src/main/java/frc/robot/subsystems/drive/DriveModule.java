@@ -16,6 +16,8 @@ import edu.wpi.first.units.Units;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
+import frc.lib.team2930.TunableNumberGroup;
+import frc.lib.team6328.LoggedTunableNumber;
 import frc.robot.Constants;
 import frc.robot.Constants.DriveConstants;
 
@@ -97,8 +99,8 @@ public class DriveModule{
         return inputs.odometryTimestamps;
     }
 
-    public void updateConstants(double drivekV, double drivekP, double turnkV, double turnkP) {
-        io.updateDriveMotorConfig(drivekV, drivekP);
-        io.updateTurnMotorConfig(turnkV, turnkP);
+    public void updateConstants(double drivekS, double drivekV, double drivekA, double drivekG, double drivekP, double drivekI, double drivekD, double turnkS, double turnkV, double turnkA, double turnkG, double turnkP, double turnkI, double turnkD) {
+        io.updateDriveMotorConfig(drivekS, drivekV, drivekA, drivekG, drivekP, drivekI, drivekD);
+        io.updateTurnMotorConfig(turnkS, turnkV, turnkA, turnkG, turnkP, turnkI, turnkD);
     }
 }

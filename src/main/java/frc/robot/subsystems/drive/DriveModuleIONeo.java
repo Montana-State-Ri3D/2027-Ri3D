@@ -5,12 +5,16 @@ import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.revrobotics.RelativeEncoder;
 import com.revrobotics.spark.SparkBase;
+import com.revrobotics.spark.SparkClosedLoopController;
+import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.SparkBase.PersistMode;
 import com.revrobotics.spark.SparkBase.ResetMode;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
+import com.revrobotics.spark.config.SparkMaxConfig;
 import com.revrobotics.spark.SparkMax;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.units.Units;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Voltage;
@@ -29,6 +33,8 @@ public class DriveModuleIONeo implements DriveModuleIO {
   private final SparkBase turnMotor;
   private final RelativeEncoder driveEncoder;
   private final RelativeEncoder turnEncoder;
+  private final SparkClosedLoopController driveController;
+  private final SparkClosedLoopController turnController;
   private final CANcoder cancoder;
 
   private final Rotation2d zeroRotation;
@@ -45,6 +51,9 @@ public class DriveModuleIONeo implements DriveModuleIO {
   private final Debouncer driveConnectedDebounce = new Debouncer(0.5);
   private final Debouncer turnConnectedDebounce = new Debouncer(0.5);
 
+  private final SparkMaxConfig driveConfig;
+  private final SparkMaxConfig turnConfig;
+
   public DriveModuleIONeo(int module, PhoenixOdometryThread thread) {
     zeroRotation = getZeroRotation(module);
     driveMotor = getDriveMotor(module);
@@ -52,9 +61,14 @@ public class DriveModuleIONeo implements DriveModuleIO {
     cancoder = getCancoder(module);
     driveEncoder = driveMotor.getEncoder();
     turnEncoder = turnMotor.getEncoder();
+    driveController = driveMotor.getClosedLoopController();
+    turnController = turnMotor.getClosedLoopController();
 
-    driveMotor.configure(Constants.DriveConstants.DRIVE_MOTOR_CONFIG(module), ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-    turnMotor.configure(Constants.DriveConstants.TURN_MOTOR_CONFIG(module), ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+    driveConfig = Constants.DriveConstants.DRIVE_MOTOR_BASE_CONFIG(module);
+    turnConfig = Constants.DriveConstants.TURN_MOTOR_BASE_CONFIG(module);
+
+    driveMotor.configure(driveConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+    turnMotor.configure(turnConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
 
     // Configure CANCoder
     CANcoderConfiguration cancoderConfig = new CANcoderConfiguration();
@@ -146,19 +160,30 @@ public class DriveModuleIONeo implements DriveModuleIO {
 
   @Override
   public void setTurnPosition(Rotation2d angle) {
-    // TODO Auto-generated method stub
-    DriveModuleIO.super.setTurnPosition(angle);
+    turnController.setSetpoint(angle.getRotations(), ControlType.kPosition);
   }
 
   @Override
   public void setDriveVelocity(AngularVelocity vel) {
-      // TODO Auto-generated method stub
-      DriveModuleIO.super.setDriveVelocity(vel);
+      driveController.setSetpoint(vel.in(Units.RPM), ControlType.kVelocity);
   }
 
   @Override
   public void setDriveVoltage(Voltage volts) {
-    // TODO Auto-generated method stub
-    DriveModuleIO.super.setDriveVoltage(volts);
+    driveMotor.setVoltage(volts);
+  }
+
+  @Override
+  public void updateDriveMotorConfig(double kS, double kV, double kA, double kG, double kP, double kI, double kD){
+    driveConfig.closedLoop.feedForward.svag(kS, kV, kA, kG);
+    driveConfig.closedLoop.pid(kP, kI, kD);
+    driveMotor.configure(driveConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+  }
+
+  @Override
+  public void updateTurnMotorConfig(double kS, double kV, double kA, double kG, double kP, double kI, double kD){
+    turnConfig.closedLoop.feedForward.svag(kS, kV, kA, kG);
+    turnConfig.closedLoop.pid(kP, kI, kD);
+    turnMotor.configure(turnConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
   }
 }
