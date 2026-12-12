@@ -15,6 +15,8 @@ package frc.robot;
 
 import static edu.wpi.first.units.Units.MetersPerSecond;
 
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj.XboxController;
@@ -103,6 +105,7 @@ public class RobotContainer {
           controller.getRightX() * Constants.DriveConstants.MAX_LINEAR_SPEED.in(MetersPerSecond)
       ));
     }, drive));
+    controller.start().onTrue(Commands.runOnce(() -> odometry.setPose(new Pose2d(odometry.getEstimatedPose2d().getTranslation(), Rotation2d.kZero))));
   }
 
   private void configureAutoChooser() {
