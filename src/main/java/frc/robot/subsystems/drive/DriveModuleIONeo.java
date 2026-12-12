@@ -12,6 +12,8 @@ import com.revrobotics.spark.SparkMax;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.units.measure.Angle;
+import edu.wpi.first.units.measure.AngularVelocity;
+import edu.wpi.first.units.measure.Voltage;
 import frc.robot.Constants;
 import java.util.Queue;
 
@@ -140,5 +142,23 @@ public class DriveModuleIONeo implements DriveModuleIO {
     timestampQueue.clear();
     drivePositionQueue.clear();
     turnPositionQueue.clear();
+  }
+
+  @Override
+  public void setTurnPosition(Rotation2d angle) {
+    // TODO Auto-generated method stub
+    DriveModuleIO.super.setTurnPosition(angle);
+  }
+
+  @Override
+  public void setDriveVelocity(AngularVelocity vel) {
+      // TODO Auto-generated method stub
+      DriveModuleIO.super.setDriveVelocity(vel);
+  }
+
+  @Override
+  public void setDriveVoltage(Voltage volts) {
+    // TODO Auto-generated method stub
+    DriveModuleIO.super.setDriveVoltage(volts);
   }
 }
