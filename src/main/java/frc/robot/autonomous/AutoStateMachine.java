@@ -6,14 +6,14 @@ import frc.lib.team2930.TunableNumberGroup;
 import frc.lib.team6328.LoggedTunableNumber;
 import frc.robot.stateMachines.DriveStateMachine;
 import frc.robot.stateMachines.DriveStateMachine.DriveState;
-import frc.robot.stateMachines.SuperStateMachine;
-import frc.robot.stateMachines.SuperStateMachine.SuperState;
+import frc.robot.stateMachines.RobotStateMachine;
+import frc.robot.stateMachines.RobotStateMachine.SuperState;
 import frc.robot.subsystems.SuperStructure;
 
 public class AutoStateMachine extends StateMachine {
 
   private final SuperStructure superStructure;
-  private final SuperStateMachine stateMachine;
+  private final RobotStateMachine stateMachine;
   private final DriveStateMachine drive;
 
   private Timer autoScoreTimer = new Timer();
@@ -22,7 +22,7 @@ public class AutoStateMachine extends StateMachine {
   private ChoreoTrajectoryWithName[] trajectories = new ChoreoTrajectoryWithName[3];
 
   public AutoStateMachine(
-      SuperStructure superStructure, SuperStateMachine stateMachine, DriveStateMachine drive) {
+      SuperStructure superStructure, RobotStateMachine stateMachine, DriveStateMachine drive) {
     super("AutoStateMachine");
     this.superStructure = superStructure;
     this.stateMachine = stateMachine;

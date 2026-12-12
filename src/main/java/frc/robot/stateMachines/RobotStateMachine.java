@@ -13,7 +13,7 @@ import frc.robot.subsystems.SuperStructure;
 import frc.robot.subsystems.SuperStructure.StructureState;
 import java.util.function.Supplier;
 
-public class SuperStateMachine {
+public class RobotStateMachine {
   public enum SuperState {
     Idle,
     Intake,
@@ -38,7 +38,7 @@ public class SuperStateMachine {
   private LoggerGroup group = LoggerGroup.build("SuperStateMachine");
   private LoggerEntry.Text stateLogger = group.buildString("currentState");
 
-  public SuperStateMachine(DriveStateMachine driveStateMachine, SuperStructure superStructure, RobotOdometry odometry) {
+  public RobotStateMachine(DriveStateMachine driveStateMachine, SuperStructure superStructure, RobotOdometry odometry) {
     this.driveStateMachine = driveStateMachine;
     this.superStructure = superStructure;
     this.odometry = odometry;
@@ -97,7 +97,7 @@ public class SuperStateMachine {
     return state;
   }
 
-  public static Command setStateCommand(SuperStateMachine superStateMachine, SuperState state) {
+  public static Command setStateCommand(RobotStateMachine superStateMachine, SuperState state) {
     return Commands.runOnce(() -> superStateMachine.setState(state));
   }
 }

@@ -24,7 +24,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import frc.robot.stateMachines.DriveStateMachine;
-import frc.robot.stateMachines.SuperStateMachine;
+import frc.robot.stateMachines.RobotStateMachine;
 import frc.robot.subsystems.SuperStructure;
 import frc.robot.subsystems.drive.DriveModuleIO;
 import frc.robot.subsystems.drive.DriveModuleIONeo;
@@ -42,7 +42,7 @@ import frc.robot.subsystems.drive.gyro.GyroIOPigeon2;
  */
 public class RobotContainer {
 
-  private final SuperStateMachine superStateMachine;
+  private final RobotStateMachine robotStateMachine;
 
   private final DriveModules drive;
 
@@ -88,7 +88,7 @@ public class RobotContainer {
         break;
     }
 
-    superStateMachine = new SuperStateMachine(new DriveStateMachine(drive, odometry, controller), new SuperStructure(odometry::getEstimatedPose2d), odometry);
+    robotStateMachine = new RobotStateMachine(new DriveStateMachine(drive, odometry, controller), new SuperStructure(odometry::getEstimatedPose2d), odometry);
 
     // Configure the button bindings
     configureButtonBindings();
@@ -127,7 +127,7 @@ public class RobotContainer {
   }
 
   public void robotPeriodic() {
-    superStateMachine.periodic();
+    robotStateMachine.periodic();
   }
 
   public void onDisabled() {
