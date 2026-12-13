@@ -18,8 +18,11 @@ import frc.lib.team6328.LoggedTunableNumber;
 import frc.robot.Constants.ElevatorConstants;
 import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.IntakeConstants;
-import frc.robot.Constants.ShooterConstants;
 import frc.robot.Constants.SuperStructureConstants;
+import frc.robot.subsystems.arm.Arm;
+import frc.robot.subsystems.elevator.Elevator;
+import frc.robot.subsystems.intake.Intake;
+
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 
@@ -37,6 +40,9 @@ public class SuperStructure {
 
   private StructureState state = StructureState.Idle;
 
+  private final Intake intake;
+  private final Elevator elevator;
+  private final Arm arm;
   private final Supplier<Pose2d> robotPose;
 
   private TunableNumberGroup tunableGroup =
@@ -45,12 +51,6 @@ public class SuperStructure {
   private LoggedTunableNumber stowElevatorHeightInches =
       tunableGroup.build(
           "Elevator/StowHeightInches", ElevatorConstants.HOME_POSITION.in(Units.Inches));
-  private LoggedTunableNumber elevatorServoActuatedPos =
-      tunableGroup.build(
-          "Elevator/Servo/ActuatedPos", SuperStructureConstants.ELEVATOR_SERVO_ACTUATED_POS);
-  private LoggedTunableNumber elevatorServoUnactuatedPos =
-      tunableGroup.build(
-          "Elevator/Servo/UnActuatedPos", SuperStructureConstants.ELEVATOR_SERVO_UNACTUATED_POS);
   private LoggedTunableNumber climbPrepElevatorHeightInches =
       tunableGroup.build(
           "Elevator/ClimbPrepHeightInches",
@@ -59,42 +59,58 @@ public class SuperStructure {
       tunableGroup.build(
           "Elevator/ClimbHeightInches",
           SuperStructureConstants.ELEVATOR_CLIMB_HEIGHT.in(Units.Inches));
-  private LoggedTunableNumber intakeFrontVelRPM =
+  private LoggedTunableNumber intakeVelRPM =
       tunableGroup.build(
-          "Intake/FrontVelRPM", SuperStructureConstants.INTAKE_FRONT_VEL.in(Units.RPM));
-  private LoggedTunableNumber intakeBackVelRPM =
-      tunableGroup.build(
-          "Intake/BackVelRPM", SuperStructureConstants.INTAKE_BACK_VEL.in(Units.RPM));
-  private LoggedTunableNumber shooterVelRPM =
-      tunableGroup.build("Shooter/VelRPM", SuperStructureConstants.SHOOTER_VEL.in(Units.RPM));
-  private LoggedTunableNumber hopperVelRPM =
-      tunableGroup.build("Hopper/VelRPM", SuperStructureConstants.SHOOTER_VEL.in(Units.RPM));
+          "Intake/VelRPM", SuperStructureConstants.INTAKE_VEL.in(Units.RPM));
 
   private LoggerGroup group = LoggerGroup.build(SuperStructureConstants.ROOT_TABLE);
   private LoggerEntry.Text stateLogger = group.buildString("currentState");
 
-  private InterpolatingDoubleTreeMap shootingInterpolator =
-      ShooterConstants.SHOOTING_INTERPOLATOR();
-
   /** Creates a new SuperStructure. */
-  public SuperStructure(
+  public SuperStructure(Intake intake, Elevator elevator, Arm arm,
       Supplier<Pose2d> robotPose) {
+    this.intake = intake;
+    this.elevator = elevator;
+    this.arm = arm;
     this.robotPose = robotPose;
   }
 
   public void periodic() {
     switch (state) {
       case Idle:
+      intake.setPercentOut(0);
+      elevator.setHeight(Units.Inches.of(0));
+      arm.setAngle(Rotation2d.kZero);
         break;
       case Intake:
+      intake.setVel(Units.RPM.of(3000));
+      elevator.setHeight(Units.Inches.of(0));
+      arm.setAngle(Rotation2d.kZero);
         break;
       case ScorePrep:
+      intake.setPercentOut(0);
+      elevator.setHeight(Units.Inches.of(0));
+      arm.setAngle(Rotation2d.kZero);
         break;
       case Score:
+      intake.setPercentOut(0);
+      elevator.setHeight(Units.Inches.of(0));
+      arm.setAngle(Rotation2d.kZero);
+        break;
+      case ClimbPrep:
+      intake.setPercentOut(0);
+      elevator.setHeight(ElevatorConstants.MAX_HEIGHT);
+      arm.setAngle(Rotation2d.kZero);
         break;
       case Climb:
+      intake.setPercentOut(0);
+      elevator.setHeight(Units.Inches.of(0));
+      arm.setAngle(Rotation2d.kZero);
         break;
       case Reverse:
+      intake.setVel(Units.RPM.of(-3000));
+      elevator.setHeight(Units.Inches.of(0));
+      arm.setAngle(Rotation2d.kZero);
         break;
       default:
         break;
@@ -108,12 +124,5 @@ public class SuperStructure {
 
   public void setState(StructureState state) {
     this.state = state;
-  }
-
-  private AngularVelocity getOptimalShooterVel() {
-    return Units.RPM.of(
-        shootingInterpolator.get(
-            GeometryUtil.getDist(
-                robotPose.get().getTranslation(), FieldConstants.HUB_TRANSLATION_BLUE)));
   }
 }

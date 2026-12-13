@@ -45,6 +45,8 @@ public class Arm extends SubsystemBase {
 
   private Rotation2d armTargetPos = Rotation2d.kZero;
 
+  private ControlMode controlMode = ControlMode.OPEN_LOOP;
+
   // Motion constants
   // TODO: tune constants
   static {
@@ -59,8 +61,6 @@ public class Arm extends SubsystemBase {
 
   private final ArmIO io;
   private final ArmInputsAutoLogged inputs = new ArmInputsAutoLogged();
-
-  private AngularVelocity targetVel = Units.RPM.zero();
 
   /** Creates a new ArmSubsystem. */
   public Arm(ArmIO io) {
@@ -79,12 +79,14 @@ public class Arm extends SubsystemBase {
     // Updating tunable numbers
     var hc = hashCode();
     if (kP.hasChanged(hc) || kD.hasChanged(hc)) config();
+    logControlMode.info(controlMode);
   }
 
   // Setters
 
-  public void setExtenderPercentOut(double percent) {
+  public void setPercentOut(double percent) {
     io.setVoltage(percent * Constants.MAX_VOLTAGE.in(Units.Volts));
+    controlMode = ControlMode.OPEN_LOOP;
   }
 
   public void setAngle(Rotation2d angle) {
@@ -98,6 +100,7 @@ public class Arm extends SubsystemBase {
     io.setAngle(angle);
     armTargetPos = angle;
     logTargetAngle.info(armTargetPos.getDegrees());
+    controlMode = ControlMode.CLOSED_LOOP;
   }
 
   public boolean setIdleMode(IdleMode value) {

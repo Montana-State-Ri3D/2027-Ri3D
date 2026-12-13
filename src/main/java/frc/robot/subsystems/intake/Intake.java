@@ -96,8 +96,8 @@ public class Intake extends SubsystemBase {
     controlMode = ControlMode.OPEN_LOOP;
   }
 
-  public void setFrontVel(AngularVelocity vel) {
-    io.setFrontVel(vel);
+  public void setVel(AngularVelocity vel) {
+    io.setVel(vel);
     targetVel = vel;
     logTargetVel.info(targetVel.in(Units.RPM));
     controlMode = ControlMode.CLOSED_LOOP;

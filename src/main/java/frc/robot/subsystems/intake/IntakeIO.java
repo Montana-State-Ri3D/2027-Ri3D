@@ -19,7 +19,7 @@ public interface IntakeIO {
 
   public default void setVoltage(double volts) {}
 
-  public default void setFrontVel(AngularVelocity angle) {}
+  public default void setVel(AngularVelocity angle) {}
 
   public default void configRollers(double kV, double kP, double maxAcceleration) {}
 

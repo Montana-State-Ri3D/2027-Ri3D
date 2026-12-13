@@ -165,7 +165,7 @@ public final class Constants {
   public class IntakeConstants {
     public static final String ROOT_TABLE = "Intake";
 
-    public class FrontRollers {
+    public class Rollers {
       public static final double GEAR_RATIO = 1;
       public static final boolean INVERT = true;
       public static final double MOI = 0.0001;
@@ -180,92 +180,6 @@ public final class Constants {
         config.encoder.velocityConversionFactor(GEAR_RATIO);
         return config;
       }
-    }
-
-    public class BackRollers {
-      public static final double GEAR_RATIO = 1; // TODO: determine (mech / motor)
-      public static final boolean INVERT = false; // TODO: determine
-      public static final double MOI = 0.0001;
-
-      public static final SparkFlexConfig MOTOR_CONFIG() {
-        SparkFlexConfig config = new SparkFlexConfig();
-        config.absoluteEncoder.inverted(INVERT);
-        config.inverted(INVERT);
-        config.idleMode(IdleMode.kBrake);
-        config.smartCurrentLimit(40);
-        config.encoder.positionConversionFactor(GEAR_RATIO);
-        config.encoder.velocityConversionFactor(GEAR_RATIO);
-        return config;
-      }
-    }
-
-    public class Extender {
-      public static final boolean INVERT = true;
-      public static final Distance HOME_POSITION = Units.Meter.of(0);
-      public static final double GEAR_RATIO = 1 / 50.0;
-      public static final Distance PULLEY_RADIUS = Units.Inch.of(.827); // TODO: determine
-      public static final double INCHES_TO_MOTOR_ROT =
-          1.0 / (PULLEY_RADIUS.in(Units.Inches) * 2 * Math.PI * GEAR_RATIO);
-      public static final Distance MAX_LENGTH = Units.Inches.of(9.811); // TODO: determine
-
-      public static final SparkMaxConfig MOTOR_CONFIG() {
-        SparkMaxConfig config = new SparkMaxConfig();
-        config.absoluteEncoder.inverted(INVERT);
-        config.inverted(INVERT);
-        config.idleMode(IdleMode.kBrake);
-        config.smartCurrentLimit(40);
-        config.encoder.positionConversionFactor(1.0 / INCHES_TO_MOTOR_ROT);
-        config.encoder.velocityConversionFactor(1.0 / INCHES_TO_MOTOR_ROT);
-        config.closedLoop.maxMotion.positionMode(MAXMotionPositionMode.kMAXMotionTrapezoidal);
-        return config;
-      }
-    }
-  }
-
-  public class ShooterConstants {
-    public static final String ROOT_TABLE = "Shooter";
-    public static final double GEAR_RATIO = 1; // TODO: determine (mech / motor)
-    public static final boolean INVERT = true; // TODO: determine
-    public static final double MOI = 0.0001;
-    public static final Distance HORIZONTAL_OFFSET = Units.Inches.of(10); // TODO: determine
-    public static final boolean FOLLOW_INVERT = false;
-
-    public static final SparkFlexConfig MOTOR_CONFIG() {
-      SparkFlexConfig config = new SparkFlexConfig();
-      config.absoluteEncoder.inverted(INVERT);
-      config.inverted(INVERT);
-      config.idleMode(IdleMode.kBrake);
-      config.smartCurrentLimit(40);
-      config.encoder.positionConversionFactor(GEAR_RATIO);
-      config.encoder.velocityConversionFactor(GEAR_RATIO);
-      return config;
-    }
-
-    public static final InterpolatingDoubleTreeMap SHOOTING_INTERPOLATOR() {
-      InterpolatingDoubleTreeMap map = new InterpolatingDoubleTreeMap();
-      map.put(2.168, 3000.0);
-      map.put(3.098, 3400.0);
-      map.put(3.741, 4000.0);
-      return map;
-    }
-  }
-
-  public class HopperConstants {
-    public static final String ROOT_TABLE = "Hopper";
-    public static final double GEAR_RATIO = 1; // TODO: determine (mech / motor)
-    public static final boolean INVERT = false; // TODO: determine
-    public static final double MOI = 0.0001;
-    public static final boolean FOLLOW_INVERT = true;
-
-    public static final SparkFlexConfig MOTOR_CONFIG() {
-      SparkFlexConfig config = new SparkFlexConfig();
-      config.absoluteEncoder.inverted(INVERT);
-      config.inverted(INVERT);
-      config.idleMode(IdleMode.kBrake);
-      config.smartCurrentLimit(40);
-      config.encoder.positionConversionFactor(GEAR_RATIO);
-      config.encoder.velocityConversionFactor(GEAR_RATIO);
-      return config;
     }
   }
 
@@ -341,14 +255,12 @@ public final class Constants {
   public class SuperStructureConstants {
     public static final String ROOT_TABLE = "SuperStructure";
 
-    public static final AngularVelocity INTAKE_FRONT_VEL = Units.RPM.of(1000);
+    public static final AngularVelocity INTAKE_VEL = Units.RPM.of(1000);
     public static final AngularVelocity INTAKE_BACK_VEL = Units.RPM.of(1000);
     public static final AngularVelocity HOPPER_VEL = Units.RPM.of(1000);
     public static final AngularVelocity SHOOTER_VEL = Units.RPM.of(1000);
     public static final Distance ELEVATOR_CLIMB_PREP_HEIGHT = ElevatorConstants.MAX_HEIGHT;
     public static final Distance ELEVATOR_CLIMB_HEIGHT = Units.Inches.of(0);
-    public static final double ELEVATOR_SERVO_UNACTUATED_POS = 0.0;
-    public static final double ELEVATOR_SERVO_ACTUATED_POS = 1.0;
   }
 
   public class CanIDs {
