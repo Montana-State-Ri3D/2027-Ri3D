@@ -77,8 +77,8 @@ public final class Constants {
     public static final AngularVelocity MAX_ANGULAR_SPEED =
         Units.RadiansPerSecond.of(7); // TODO: find actual value
 
-    public static final double DRIVE_GEAR_RATIO = 1.0 / 9.0; // how many wheel rot per motor rotation
-    public static final double TURN_GEAR_RATIO = 1.0 / 9.0; // how many wheel rot per motor rotation
+    public static final double DRIVE_GEAR_RATIO = 1.0 / 8.14; // how many wheel rot per motor rotation
+    public static final double TURN_GEAR_RATIO = 7.0 / 150.0; // how many wheel rot per motor rotation
 
     public static final Distance WHEEL_RAD = Units.Inch.of(3);
 
@@ -130,10 +130,10 @@ public final class Constants {
     public static final boolean[] DRIVE_MOTOR_INVERTS = {true, false, true, false};
     public static final boolean[] TURN_MOTOR_INVERTS = {true, false, true, false};
 
-    public static final Rotation2d FRONT_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(0);
-    public static final Rotation2d FRONT_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(0);
-    public static final Rotation2d BACK_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(0);
-    public static final Rotation2d BACK_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(0);
+    public static final Rotation2d FRONT_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(-59.414063);
+    public static final Rotation2d FRONT_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(36.5625);
+    public static final Rotation2d BACK_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(65.390625);
+    public static final Rotation2d BACK_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(-277.910156);
   }
 
   public class ElevatorConstants {
@@ -352,20 +352,20 @@ public final class Constants {
   }
 
   public class CanIDs {
-    public static final int FRONT_LEFT_DRIVE_CAN_ID = 10;
+    public static final int FRONT_LEFT_DRIVE_CAN_ID = 12;
     public static final int FRONT_LEFT_TURN_CAN_ID = 11;
     public static final int FRONT_LEFT_ENCODER_CAN_ID = 21;
 
-    public static final int FRONT_RIGHT_DRIVE_CAN_ID = 12;
-    public static final int FRONT_RIGHT_TURN_CAN_ID = 13;
+    public static final int FRONT_RIGHT_DRIVE_CAN_ID = 13;
+    public static final int FRONT_RIGHT_TURN_CAN_ID = 14;
     public static final int FRONT_RIGHT_ENCODER_CAN_ID = 22;
 
-    public static final int BACK_LEFT_DRIVE_CAN_ID = 14;
-    public static final int BACK_LEFT_TURN_CAN_ID = 15;
+    public static final int BACK_LEFT_DRIVE_CAN_ID = 15;
+    public static final int BACK_LEFT_TURN_CAN_ID = 16;
     public static final int BACK_LEFT_ENCODER_CAN_ID = 23;
 
-    public static final int BACK_RIGHT_DRIVE_CAN_ID = 16;
-    public static final int BACK_RIGHT_TURN_CAN_ID = 17;
+    public static final int BACK_RIGHT_DRIVE_CAN_ID = 17;
+    public static final int BACK_RIGHT_TURN_CAN_ID = 18;
     public static final int BACK_RIGHT_ENCODER_CAN_ID = 24;
 
     public static final int[] DRIVE_CAN_IDS = {

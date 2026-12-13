@@ -29,8 +29,8 @@ import java.util.Queue;
  */
 public class DriveModuleIONeo implements DriveModuleIO {
   // Hardware objects
-  private final SparkBase driveMotor;
-  private final SparkBase turnMotor;
+  private final SparkMax driveMotor;
+  private final SparkMax turnMotor;
   private final RelativeEncoder driveEncoder;
   private final RelativeEncoder turnEncoder;
   private final SparkClosedLoopController driveController;
@@ -82,7 +82,7 @@ public class DriveModuleIONeo implements DriveModuleIO {
     drivePositionQueue = thread.registerSignal(() -> cancoder.getPosition().getValueAsDouble());
 
     // Create turn status signals
-    turnAbsolutePosition = cancoder.getPosition();
+    turnAbsolutePosition = cancoder.getAbsolutePosition();
     turnPositionQueue = thread.registerSignal(() -> cancoder.getPosition().getValueAsDouble());
   }
 
@@ -145,7 +145,7 @@ public class DriveModuleIONeo implements DriveModuleIO {
     inputs.turnAppliedVolts = turnMotor.getAppliedOutput();
     inputs.turnCurrentAmps = turnMotor.getOutputCurrent();
 
-    inputs.turnAbsolutePosition = Rotation2d.kZero;
+    inputs.turnAbsolutePosition = new Rotation2d(turnAbsolutePosition.getValue());
 
     // Update odometry inputs
     inputs.odometryTimestamps = timestampQueue.stream().mapToDouble((Double value) -> value).toArray();
