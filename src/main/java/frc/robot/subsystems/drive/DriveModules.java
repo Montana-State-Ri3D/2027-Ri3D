@@ -43,6 +43,8 @@ public class DriveModules extends SubsystemBase{
 
   private SysIdRoutine sysId;
 
+  private PhoenixOdometryThread thread;
+
   private static final TunableNumberGroup group = new TunableNumberGroup(DriveConstants.ROOT_TABLE);
 
   private static LoggedTunableNumber driveTunableS = group.build("drivekS");
@@ -63,7 +65,7 @@ public class DriveModules extends SubsystemBase{
   static { // TODO: tune PID
     if (Constants.currentMode == Mode.REAL) {
       driveTunableS.initDefault(0);
-      driveTunableV.initDefault(0.009);
+      driveTunableV.initDefault(0.005);
       driveTunableA.initDefault(0);
       driveTunableG.initDefault(0);
       driveTunableP.initDefault(0);
@@ -74,7 +76,7 @@ public class DriveModules extends SubsystemBase{
       turnTunableV.initDefault(0);
       turnTunableA.initDefault(0);
       turnTunableG.initDefault(0);
-      turnTunableP.initDefault(0.01);
+      turnTunableP.initDefault(50);
       turnTunableI.initDefault(0);
       turnTunableD.initDefault(0);
     } else {
@@ -100,6 +102,7 @@ public class DriveModules extends SubsystemBase{
       DriveModuleIO frModuleIO,
       DriveModuleIO blModuleIO,
       DriveModuleIO brModuleIO,
+      PhoenixOdometryThread thread,
       RobotOdometry odometry) {
     this.gyroIO = gyroIO;
     modules[0] = new DriveModule(flModuleIO, 0);
@@ -107,7 +110,11 @@ public class DriveModules extends SubsystemBase{
     modules[2] = new DriveModule(blModuleIO, 2);
     modules[3] = new DriveModule(brModuleIO, 3);
     updateConstants();
+    this.thread = thread;
+
     this.odometry = odometry;
+
+    thread.start();
     
     // Configure SysId
     sysId =

@@ -75,8 +75,8 @@ public class DriveModule{
         state.cosineScale(inputs.turnAbsolutePosition);
 
         // Apply setpoints
-        Logger.recordOutput("TestApply/" + Integer.toString(index), state.speedMetersPerSecond / Constants.DriveConstants.WHEEL_RAD.in(Meters));
-        io.setDriveVelocity(AngularVelocity.ofBaseUnits(state.speedMetersPerSecond / Constants.DriveConstants.WHEEL_RAD.in(Meters), RadiansPerSecond));
+        io.setDriveVelocity(Units.RadiansPerSecond.of(state.speedMetersPerSecond / Constants.DriveConstants.WHEEL_RAD.in(Meters)));
+        
         io.setTurnPosition(state.angle);
     }
 

@@ -1,5 +1,6 @@
 package frc.robot.subsystems.drive;
 
+import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.hardware.CANcoder;
@@ -12,6 +13,9 @@ import com.revrobotics.spark.SparkBase.ResetMode;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import com.revrobotics.spark.SparkMax;
+
+import edu.wpi.first.math.controller.PIDController;
+import edu.wpi.first.math.controller.SimpleMotorFeedforward;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.units.Units;
@@ -20,6 +24,8 @@ import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Voltage;
 import frc.robot.Constants;
 import java.util.Queue;
+
+import org.littletonrobotics.junction.Logger;
 
 /**
  * Module IO implementation for Talon FX drive motor controller, Talon FX turn motor controller, and
@@ -33,8 +39,6 @@ public class DriveModuleIONeo implements DriveModuleIO {
   private final SparkMax turnMotor;
   private final RelativeEncoder driveEncoder;
   private final RelativeEncoder turnEncoder;
-  private final SparkClosedLoopController driveController;
-  private final SparkClosedLoopController turnController;
   private final CANcoder cancoder;
 
   private final Rotation2d zeroRotation;
@@ -54,6 +58,13 @@ public class DriveModuleIONeo implements DriveModuleIO {
   private final SparkMaxConfig driveConfig;
   private final SparkMaxConfig turnConfig;
 
+  private final Rotation2d offsetFromAbsoluteEncoder;
+  private final int module;
+
+  private final PIDController turnPIDController = new PIDController(0, 0, 0);
+  private final PIDController drivePIDController = new PIDController(0, 0, 0);
+
+  private final SimpleMotorFeedforward driveFFController = new SimpleMotorFeedforward(0, 0);
   public DriveModuleIONeo(int module, PhoenixOdometryThread thread) {
     zeroRotation = getZeroRotation(module);
     driveMotor = getDriveMotor(module);
@@ -61,8 +72,7 @@ public class DriveModuleIONeo implements DriveModuleIO {
     cancoder = getCancoder(module);
     driveEncoder = driveMotor.getEncoder();
     turnEncoder = turnMotor.getEncoder();
-    driveController = driveMotor.getClosedLoopController();
-    turnController = turnMotor.getClosedLoopController();
+    this.module = module;
 
     driveConfig = Constants.DriveConstants.DRIVE_MOTOR_BASE_CONFIG(module);
     turnConfig = Constants.DriveConstants.TURN_MOTOR_BASE_CONFIG(module);
@@ -84,6 +94,9 @@ public class DriveModuleIONeo implements DriveModuleIO {
     // Create turn status signals
     turnAbsolutePosition = cancoder.getAbsolutePosition();
     turnPositionQueue = thread.registerSignal(() -> cancoder.getPosition().getValueAsDouble());
+
+    offsetFromAbsoluteEncoder = new Rotation2d(turnAbsolutePosition.getValue());
+    turnEncoder.setPosition(offsetFromAbsoluteEncoder.getRotations());
   }
 
   private Rotation2d getZeroRotation(int module) {
@@ -133,6 +146,7 @@ public class DriveModuleIONeo implements DriveModuleIO {
   }
 
   public void updateInputs(DriveModuleIOInputsAutoLogged inputs) {
+    StatusSignal.refreshAll(turnAbsolutePosition);
     inputs.driveConnected = driveConnectedDebounce.calculate(driveMotor.getBusVoltage() > 0.0);
     inputs.drivePositionRad = driveEncoder.getPosition() * 2 * Math.PI;
     inputs.driveVelocityRadPerSec = driveEncoder.getVelocity() * 2 * Math.PI / 60.0;
@@ -146,6 +160,7 @@ public class DriveModuleIONeo implements DriveModuleIO {
     inputs.turnCurrentAmps = turnMotor.getOutputCurrent();
 
     inputs.turnAbsolutePosition = new Rotation2d(turnAbsolutePosition.getValue());
+    inputs.encoderConnected = cancoder.isConnected();
 
     // Update odometry inputs
     inputs.odometryTimestamps = timestampQueue.stream().mapToDouble((Double value) -> value).toArray();
@@ -160,12 +175,17 @@ public class DriveModuleIONeo implements DriveModuleIO {
 
   @Override
   public void setTurnPosition(Rotation2d angle) {
-    turnController.setSetpoint(angle.getRotations(), ControlType.kPosition);
+    double goalVoltage = turnPIDController.calculate(turnAbsolutePosition.getValue().in(Units.Rotation), angle.getRotations());
+    Logger.recordOutput("TurnGoalVoltage" + module, goalVoltage);
+    Logger.recordOutput("TurnGoalPosition" + module, angle.getRotations());
+    Logger.recordOutput("TurnMeasurement" + module, turnAbsolutePosition.getValue().in(Units.Rotation));
+    turnMotor.setVoltage(goalVoltage);
+    
   }
 
   @Override
   public void setDriveVelocity(AngularVelocity vel) {
-      driveController.setSetpoint(vel.in(Units.RPM), ControlType.kVelocity);
+    driveMotor.setVoltage(drivePIDController.calculate(driveEncoder.getVelocity(), vel.in(Units.RPM)) + driveFFController.calculate(vel.in(Units.RPM)));
   }
 
   @Override
@@ -175,15 +195,14 @@ public class DriveModuleIONeo implements DriveModuleIO {
 
   @Override
   public void updateDriveMotorConfig(double kS, double kV, double kA, double kG, double kP, double kI, double kD){
-    driveConfig.closedLoop.feedForward.svag(kS, kV, kA, kG);
-    driveConfig.closedLoop.pid(kP, kI, kD);
-    driveMotor.configure(driveConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+    drivePIDController.setPID(kP, kI, kD);
+    driveFFController.setKa(kA);
+    driveFFController.setKs(kS);
+    driveFFController.setKv(kV);
   }
 
   @Override
   public void updateTurnMotorConfig(double kS, double kV, double kA, double kG, double kP, double kI, double kD){
-    turnConfig.closedLoop.feedForward.svag(kS, kV, kA, kG);
-    turnConfig.closedLoop.pid(kP, kI, kD);
-    turnMotor.configure(turnConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+    turnPIDController.setPID(kP, kI, kD);
   }
 }

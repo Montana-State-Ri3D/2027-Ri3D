@@ -63,6 +63,7 @@ public class RobotContainer {
           new DriveModuleIONeo(1, thread),
           new DriveModuleIONeo(2, thread),
           new DriveModuleIONeo(3, thread),
+          thread,
           odometry);
         break;
 
@@ -73,6 +74,7 @@ public class RobotContainer {
           new DriveModuleIOSim(1),
           new DriveModuleIOSim(2),
           new DriveModuleIOSim(3),
+          thread,
           odometry);
         break;
 
@@ -84,6 +86,7 @@ public class RobotContainer {
           new DriveModuleIO() {},
           new DriveModuleIO() {},
           new DriveModuleIO() {},
+          thread,
           odometry);
         break;
     }
@@ -128,6 +131,7 @@ public class RobotContainer {
 
   public void robotPeriodic() {
     robotStateMachine.periodic();
+
   }
 
   public void onDisabled() {

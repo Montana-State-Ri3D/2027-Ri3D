@@ -127,13 +127,14 @@ public final class Constants {
             DriveConstants.WHEEL_OFFSETS[2],
             DriveConstants.WHEEL_OFFSETS[3]);
 
-    public static final boolean[] DRIVE_MOTOR_INVERTS = {true, false, true, false};
-    public static final boolean[] TURN_MOTOR_INVERTS = {true, false, true, false};
+    public static final boolean[] DRIVE_MOTOR_INVERTS = {true, true, true, true};
+    public static final boolean[] TURN_MOTOR_INVERTS = {true, true, true, true};
 
-    public static final Rotation2d FRONT_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(-59.414063);
-    public static final Rotation2d FRONT_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(36.5625);
-    public static final Rotation2d BACK_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(65.390625);
-    public static final Rotation2d BACK_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(-277.910156);
+    // Negative of what can be measured from advantage scope when all offsets are zero
+    public static final Rotation2d FRONT_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(61.17);
+    public static final Rotation2d FRONT_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(32);
+    public static final Rotation2d BACK_LEFT_ENCODER_OFFSET = Rotation2d.fromDegrees(151.6);
+    public static final Rotation2d BACK_RIGHT_ENCODER_OFFSET = Rotation2d.fromDegrees(4.13);
   }
 
   public class ElevatorConstants {
