@@ -60,7 +60,7 @@ public final class Constants {
 
   public static final Voltage MAX_VOLTAGE = Units.Volts.of(12);
   public static final double defaultPeriod = 0.02;
-  public static final double odometryPeriod = 0.005;
+  public static final double odometryPeriod = 200.0;
 
   public static boolean isRedAlliance() {
     return DriverStation.getAlliance().orElse(Alliance.Blue).equals(Alliance.Red);
